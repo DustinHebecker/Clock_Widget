@@ -30,6 +30,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
+import java.time.temporal.ChronoUnit
 import java.time.temporal.WeekFields
 import java.util.Locale
 import kotlin.math.floor
@@ -195,7 +196,7 @@ object WidgetRenderer {
         } else {
             rv.removeAllViews(R.id.forecast_container)
         }
-        applyClicks(ctx, rv, s, st, full = true, hasForecast = g.hasForecast)
+        applyClicks(ctx, rv, s, st, full = true)
         return rv
     }
 
@@ -330,7 +331,7 @@ object WidgetRenderer {
         applyColors(rv, colors, full = false)
         applyClock(rv, s, st, full = false)
         applyWeather(ctx, rv, s, st, full = false)
-        applyClicks(ctx, rv, s, st, full = false, hasForecast = false)
+        applyClicks(ctx, rv, s, st, full = false)
         return rv
     }
 
@@ -520,8 +521,12 @@ object WidgetRenderer {
         val minItemW = wanted * shrink
         val count = min(s.forecastDays, max(1, floor(width / minItemW + 0.01f).toInt()))
         val dimmed = (textColor and 0x00FFFFFF) or ((Color.alpha(textColor) * 0.68f).roundToInt() shl 24)
+        val today = tomorrow.minusDays(1)
         snap.upcomingDays(tomorrow).take(count).forEach { d ->
             val item = RemoteViews(ctx.packageName, R.layout.widget_forecast_day)
+            ClickArea.forecastDay(ChronoUnit.DAYS.between(today, d.date).toInt())?.let { area ->
+                item.setOnClickPendingIntent(R.id.fc_root, ClickActions.pendingIntent(ctx, area, s.action(area), d.date))
+            }
             item.setInt(R.id.fc_root, "setBackgroundResource", tile)
             item.setTextViewText(R.id.fc_day, d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, st.locale).trimEnd('.'))
             // "max min" with the minimum slightly dimmed
@@ -541,7 +546,7 @@ object WidgetRenderer {
         }
     }
 
-    private fun applyClicks(ctx: Context, rv: RemoteViews, s: WidgetSettings, st: RenderState, full: Boolean, hasForecast: Boolean) {
+    private fun applyClicks(ctx: Context, rv: RemoteViews, s: WidgetSettings, st: RenderState, full: Boolean) {
         fun bind(@IdRes id: Int, area: ClickArea) {
             rv.setOnClickPendingIntent(id, ClickActions.pendingIntent(ctx, area, s.action(area)))
         }
@@ -550,19 +555,20 @@ object WidgetRenderer {
         bind(if (full) R.id.temp_block else R.id.weather_block, ClickArea.WEATHER)
         bind(R.id.weather_icon, ClickArea.WEATHER)
         if (full) {
-            bind(R.id.date_block, ClickArea.DATE)
+            // location, condition and date form one tap area
+            bind(R.id.date_block, ClickArea.HEADER)
             if (st.snapshot == null && st.needsLocation) {
                 // No location yet: the location text invites the user into the settings.
                 rv.setOnClickPendingIntent(
                     R.id.location_block,
-                    ClickActions.pendingIntent(ctx, ClickArea.LOCATION, ClickAction(ActionType.SETTINGS)),
+                    ClickActions.pendingIntent(ctx, ClickArea.HEADER, ClickAction(ActionType.SETTINGS)),
                 )
-            } else bind(R.id.location_block, ClickArea.LOCATION)
-            if (hasForecast) bind(R.id.forecast_container, ClickArea.FORECAST)
+            } else bind(R.id.location_block, ClickArea.HEADER)
+            // forecast days: every tile is its own tap area, see applyForecast()
             bind(R.id.hot_left_edge, ClickArea.BOTTOM_LEFT)
             bind(R.id.hot_right_edge, ClickArea.BOTTOM_RIGHT)
         } else {
-            bind(R.id.date, ClickArea.DATE)
+            bind(R.id.date, ClickArea.HEADER)
         }
     }
 

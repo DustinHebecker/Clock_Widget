@@ -6,15 +6,29 @@ import android.content.SharedPreferences
 import androidx.core.content.edit
 
 /** Areas of the widget that react to taps. */
-enum class ClickArea(val key: String) {
+enum class ClickArea(val key: String, val dayOffset: Int = 0) {
     HOURS("hours"),
     MINUTES("minutes"),
-    DATE("date"),
-    LOCATION("location"),
+    /** Location, weather condition and date together (the text rows above the clock). */
+    HEADER("header"),
     WEATHER("weather"),
-    FORECAST("forecast"),
+    /** Forecast tiles: [dayOffset] days from today (1 = tomorrow). */
+    DAY_1("day_1", 1),
+    DAY_2("day_2", 2),
+    DAY_3("day_3", 3),
+    DAY_4("day_4", 4),
+    DAY_5("day_5", 5),
+    DAY_6("day_6", 6),
     BOTTOM_LEFT("bottom_left"),
     BOTTOM_RIGHT("bottom_right"),
+    ;
+
+    val isForecastDay: Boolean get() = dayOffset > 0
+
+    companion object {
+        val FORECAST_DAYS: List<ClickArea> = entries.filter { it.isForecastDay }
+        fun forecastDay(offset: Int): ClickArea? = FORECAST_DAYS.firstOrNull { it.dayOffset == offset }
+    }
 }
 
 enum class ActionType {
@@ -84,6 +98,8 @@ data class WidgetSettings(
     val customZone: String = "",
     val showCondition: Boolean = true,
     val showAlarm: Boolean = true,
+    /** Only show alarms set by a clock app (other apps, e.g. reminders or routines, also set "alarm clocks"). */
+    val alarmClockAppsOnly: Boolean = true,
     val showMoonPhase: Boolean = true,
     val showLocation: Boolean = true,
     val showWeekNumber: Boolean = false,
@@ -109,13 +125,11 @@ data class WidgetSettings(
         val DEFAULT_ACTIONS: Map<ClickArea, ClickAction> = mapOf(
             ClickArea.HOURS to ClickAction(ActionType.ALARMS),
             ClickArea.MINUTES to ClickAction(ActionType.CALENDAR),
-            ClickArea.DATE to ClickAction(ActionType.CALENDAR),
-            ClickArea.LOCATION to ClickAction(ActionType.REFRESH_WEATHER),
+            ClickArea.HEADER to ClickAction(ActionType.CALENDAR),
             ClickArea.WEATHER to ClickAction(ActionType.WEATHER_DETAILS),
-            ClickArea.FORECAST to ClickAction(ActionType.WEATHER_DETAILS),
             ClickArea.BOTTOM_LEFT to ClickAction(ActionType.SYSTEM_INFO),
             ClickArea.BOTTOM_RIGHT to ClickAction(ActionType.SETTINGS),
-        )
+        ) + ClickArea.FORECAST_DAYS.associateWith { ClickAction(ActionType.WEATHER_DETAILS) }
 
         val INTERVALS = listOf(30, 60, 120, 180, 360)
     }
@@ -148,8 +162,16 @@ class SettingsStore(context: Context) {
 
     fun load(): WidgetSettings {
         val d = WidgetSettings()
+        // Before 1.3 date and location were separate areas and the forecast row was one area:
+        // their choices carry over to the merged header and to every forecast day.
+        fun stored(key: String) = prefs.getString("action_$key", null)
         val actions = ClickArea.entries.associateWith { area ->
-            ClickAction.decode(prefs.getString("action_${area.key}", null), d.action(area))
+            val raw = stored(area.key) ?: when {
+                area == ClickArea.HEADER -> stored("date") ?: stored("location")
+                area.isForecastDay -> stored("forecast")
+                else -> null
+            }
+            ClickAction.decode(raw, d.action(area))
         }
         return WidgetSettings(
             preset = enumOr(prefs.getString("preset", null), d.preset),
@@ -168,6 +190,7 @@ class SettingsStore(context: Context) {
             customZone = prefs.getString("custom_zone", d.customZone) ?: "",
             showCondition = prefs.getBoolean("show_condition", d.showCondition),
             showAlarm = prefs.getBoolean("show_alarm", d.showAlarm),
+            alarmClockAppsOnly = prefs.getBoolean("alarm_clock_apps_only", d.alarmClockAppsOnly),
             showMoonPhase = prefs.getBoolean("show_moon", d.showMoonPhase),
             showLocation = prefs.getBoolean("show_location", d.showLocation),
             showWeekNumber = prefs.getBoolean("show_week", d.showWeekNumber),
@@ -204,6 +227,7 @@ class SettingsStore(context: Context) {
             putString("custom_zone", s.customZone)
             putBoolean("show_condition", s.showCondition)
             putBoolean("show_alarm", s.showAlarm)
+            putBoolean("alarm_clock_apps_only", s.alarmClockAppsOnly)
             putBoolean("show_moon", s.showMoonPhase)
             putBoolean("show_location", s.showLocation)
             putBoolean("show_week", s.showWeekNumber)

@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,6 +41,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,6 +67,7 @@ import io.github.hebecked.weatherclock.data.WeatherSnapshot
 import io.github.hebecked.weatherclock.widget.WidgetUpdater
 import kotlinx.coroutines.launch
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -81,10 +84,12 @@ class WeatherDetailActivity : ComponentActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         snapshot = WeatherCache(this).load()
+        // opened from a forecast tile: show that day expanded
+        val focusDay = intent.getLongExtra(EXTRA_DAY, Long.MIN_VALUE).takeIf { it != Long.MIN_VALUE }?.let(LocalDate::ofEpochDay)
         setContent {
             AppTheme {
                 DetailScreen(
-                    snapshot, loading, error,
+                    snapshot, loading, error, focusDay,
                     onBack = { finish() },
                     onRefresh = { refresh() },
                     onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
@@ -94,6 +99,11 @@ class WeatherDetailActivity : ComponentActivity() {
         }
         val age = snapshot?.let { System.currentTimeMillis() - it.fetchedAtMillis } ?: Long.MAX_VALUE
         if (age > 15 * 60_000L) refresh()
+    }
+
+    companion object {
+        /** Epoch day (Long) of the forecast day to show expanded. */
+        const val EXTRA_DAY = "io.github.hebecked.weatherclock.DAY"
     }
 
     private fun refresh() {
@@ -115,7 +125,7 @@ class WeatherDetailActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DetailScreen(
-    snap: WeatherSnapshot?, loading: Boolean, error: String?,
+    snap: WeatherSnapshot?, loading: Boolean, error: String?, focusDay: LocalDate?,
     onBack: () -> Unit, onRefresh: () -> Unit, onSettings: () -> Unit, onSystemInfo: () -> Unit,
 ) {
     Scaffold(topBar = {
@@ -130,8 +140,14 @@ private fun DetailScreen(
             },
         )
     }) { padding ->
+        val listState = rememberLazyListState()
+        // scroll the daily forecast into view when a forecast day was tapped
+        LaunchedEffect(focusDay, snap != null) {
+            if (focusDay != null && snap != null) listState.scrollToItem(if (error != null) 3 else 2)
+        }
         LazyColumn(
             Modifier.fillMaxSize().padding(padding),
+            state = listState,
             contentPadding = PaddingValues(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -143,7 +159,7 @@ private fun DetailScreen(
             val now = Instant.now()
             item { CurrentCard(snap, now) }
             item { HourlyCard(snap, now) }
-            item { DailyCard(snap, now) }
+            item { DailyCard(snap, now, focusDay) }
             item { SunMoonCard(snap, now) }
             item { LocationCard(snap) }
             item {
@@ -227,7 +243,7 @@ private fun HourlyCard(snap: WeatherSnapshot, now: Instant) {
 }
 
 @Composable
-private fun DailyCard(snap: WeatherSnapshot, now: Instant) {
+private fun DailyCard(snap: WeatherSnapshot, now: Instant, focusDay: LocalDate?) {
     val days = snap.upcomingDays(snap.localNow(now).toLocalDate())
     if (days.isEmpty()) return
     val lo = days.minOf { it.tempMin }
@@ -237,7 +253,7 @@ private fun DailyCard(snap: WeatherSnapshot, now: Instant) {
             Text(stringResource(R.string.next_days), style = MaterialTheme.typography.titleSmall)
             Text(stringResource(R.string.tap_for_details), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             days.forEachIndexed { i, d ->
-                var open by remember { mutableStateOf(false) }
+                var open by remember { mutableStateOf(d.date == focusDay) }
                 Column(Modifier.clickable { open = !open }) {
                     DayRow(d, i == 0, lo, hi)
                     if (open) DayDetails(d, snap)

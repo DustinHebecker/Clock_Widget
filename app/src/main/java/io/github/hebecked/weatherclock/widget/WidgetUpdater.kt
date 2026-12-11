@@ -16,6 +16,7 @@ import io.github.hebecked.weatherclock.data.SettingsStore
 import io.github.hebecked.weatherclock.data.WeatherCache
 import io.github.hebecked.weatherclock.data.WeatherSnapshot
 import io.github.hebecked.weatherclock.data.WidgetSettings
+import io.github.hebecked.weatherclock.system.AlarmSource
 import java.time.Instant
 import java.time.ZoneId
 
@@ -53,9 +54,7 @@ object WidgetUpdater {
             context.getSystemService(BatteryManager::class.java)
                 ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
         } else null
-        val alarm = if (settings.showAlarm) {
-            runCatching { context.getSystemService(AlarmManager::class.java)?.nextAlarmClock }.getOrNull()
-        } else null
+        val alarm = if (settings.showAlarm) AlarmSource.nextAlarm(context, settings.alarmClockAppsOnly) else null
         val needsLocation = snapshot == null && when (settings.locationMode) {
             LocationMode.MANUAL -> !settings.hasManualLocation
             LocationMode.AUTO -> !LocationProvider(context).hasForegroundPermission() && !settings.hasManualLocation

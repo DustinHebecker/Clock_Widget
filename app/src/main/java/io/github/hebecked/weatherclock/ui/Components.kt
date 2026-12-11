@@ -15,11 +15,13 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -28,6 +30,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +56,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.drawable.toBitmap
 import io.github.hebecked.weatherclock.R
+import io.github.hebecked.weatherclock.data.ActionType
+import io.github.hebecked.weatherclock.data.ClickAction
 import io.github.hebecked.weatherclock.data.WidgetSettings
 import io.github.hebecked.weatherclock.widget.WidgetRenderer
 import io.github.hebecked.weatherclock.widget.WidgetUpdater
@@ -169,9 +174,12 @@ fun ColorPickerDialog(title: String, initial: Int, onDismiss: () -> Unit, onPick
 
 private data class AppEntry(val label: String, val component: ComponentName)
 
-/** Lists all launchable apps (visible through the manifest's <queries> block). */
+/**
+ * What a tap area should do: the widget's own functions first, then every launchable app
+ * (visible through the manifest's <queries> block). One search field filters both lists.
+ */
 @Composable
-fun AppPickerDialog(onDismiss: () -> Unit, onPick: (ComponentName) -> Unit) {
+fun ActionPickerDialog(title: String, current: ClickAction, onDismiss: () -> Unit, onPick: (ClickAction) -> Unit) {
     val ctx = LocalContext.current
     val apps by produceState<List<AppEntry>?>(null) {
         value = withContext(Dispatchers.IO) {
@@ -183,24 +191,31 @@ fun AppPickerDialog(onDismiss: () -> Unit, onPick: (ComponentName) -> Unit) {
                 .sortedBy { it.label.lowercase() }
         }
     }
+    val builtIns = ActionType.entries.filter { it != ActionType.APP }.map { it to stringResource(actionTypeName(it)) }
     var filter by remember { mutableStateOf("") }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.choose_app)) },
+        title = { Text(title) },
         text = {
             Column {
                 OutlinedTextField(value = filter, onValueChange = { filter = it }, singleLine = true,
                     label = { Text(stringResource(R.string.filter)) }, modifier = Modifier.fillMaxWidth())
-                val list = apps
-                if (list == null) {
-                    Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-                } else {
-                    LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                LazyColumn(Modifier.heightIn(max = 460.dp)) {
+                    val shownBuiltIns = builtIns.filter { it.second.contains(filter, ignoreCase = true) }
+                    if (shownBuiltIns.isNotEmpty()) item { PickerHeader(stringResource(R.string.widget_functions)) }
+                    items(shownBuiltIns, key = { it.first.name }) { (type, label) ->
+                        PickerRow(selected = current.type == type, onClick = { onPick(ClickAction(type)) }) {
+                            Text(label, Modifier.padding(start = 8.dp))
+                        }
+                    }
+                    item { PickerHeader(stringResource(R.string.apps)) }
+                    val list = apps
+                    if (list == null) {
+                        item { Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() } }
+                    } else {
                         items(list.filter { it.label.contains(filter, ignoreCase = true) }, key = { it.component.flattenToString() }) { app ->
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.fillMaxWidth().clickable { onPick(app.component) }.padding(vertical = 8.dp),
-                            ) {
+                            val selected = current.type == ActionType.APP && current.component == app.component
+                            PickerRow(selected = selected, onClick = { onPick(ClickAction(ActionType.APP, app.component)) }) {
                                 AppIcon(app.component)
                                 Text(app.label, Modifier.padding(start = 12.dp))
                             }
@@ -211,6 +226,21 @@ fun AppPickerDialog(onDismiss: () -> Unit, onPick: (ComponentName) -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
+}
+
+@Composable
+private fun PickerHeader(text: String) {
+    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+}
+
+@Composable
+private fun PickerRow(selected: Boolean, onClick: () -> Unit, content: @Composable () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 6.dp)) {
+        RadioButton(selected = selected, onClick = null)
+        Spacer(Modifier.width(4.dp))
+        content()
+    }
 }
 
 /** Searchable list of all IANA time zones with their current UTC offset. */

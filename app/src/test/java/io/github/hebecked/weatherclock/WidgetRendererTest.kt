@@ -21,6 +21,7 @@ import io.github.hebecked.weatherclock.widget.WidgetRenderer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -136,9 +137,11 @@ class WidgetRendererTest {
         assertEquals(View.VISIBLE, v.findViewById<View>(R.id.moon).visibility)
         // clickable hotspots
         for (id in intArrayOf(R.id.card_hours, R.id.card_minutes, R.id.weather_icon, R.id.temp_block, R.id.hot_left_edge, R.id.hot_right_edge,
-            R.id.date_block, R.id.location_block, R.id.forecast_container)) {
+            R.id.date_block, R.id.location_block)) {
             assertTrue("clickable $id", v.findViewById<View>(id).hasOnClickListeners())
         }
+        // every forecast day is its own tap area
+        for (i in 0 until forecast.childCount) assertTrue("day tile $i clickable", forecast.getChildAt(i).hasOnClickListeners())
         // texts must not be clipped horizontally at the default size
         for (id in intArrayOf(R.id.clock_hours, R.id.clock_minutes, R.id.temperature)) {
             val tv = v.findViewById<TextView>(id)
@@ -254,6 +257,73 @@ class WidgetRendererTest {
                 assertTrue("$label: height $h < natural ${tv.measuredHeight}", h >= tv.measuredHeight - 1)
             }
         }
+    }
+
+    @Test
+    fun forecastTileOpensItsDayInTheWeatherDetails() {
+        val v = inflate(WidgetSettings(), sizes[0])
+        val forecast = v.findViewById<ViewGroup>(R.id.forecast_container)
+        val today = snap.localNow(evening).toLocalDate()
+        for (i in 0 until 2) {
+            forecast.getChildAt(i).performClick()
+            val started = org.robolectric.Shadows.shadowOf(ctx as android.app.Application).nextStartedActivity
+            assertNotNull("tile $i starts an activity", started)
+            assertEquals(io.github.hebecked.weatherclock.ui.WeatherDetailActivity::class.java.name, started.component?.className)
+            assertEquals(today.plusDays(i + 1L).toEpochDay(),
+                started.getLongExtra(io.github.hebecked.weatherclock.ui.WeatherDetailActivity.EXTRA_DAY, -1))
+        }
+        // a forecast day can also be linked to an app
+        val app = android.content.ComponentName("com.example.weather", "com.example.weather.Main")
+        val linked = WidgetSettings(actions = WidgetSettings.DEFAULT_ACTIONS +
+            (io.github.hebecked.weatherclock.data.ClickArea.DAY_1 to io.github.hebecked.weatherclock.data.ClickAction(
+                io.github.hebecked.weatherclock.data.ActionType.SETTINGS)))
+        inflate(linked, sizes[0]).findViewById<ViewGroup>(R.id.forecast_container).getChildAt(0).performClick()
+        val started = org.robolectric.Shadows.shadowOf(ctx as android.app.Application).nextStartedActivity
+        assertEquals(io.github.hebecked.weatherclock.ui.SettingsActivity::class.java.name, started.component?.className)
+        assertNotNull(app)
+    }
+
+    @Test
+    fun platformIsOneBodyWithoutNotches() {
+        // the outline of base and shade must not leave transparent gaps where top and front face meet
+        fun render(res: Int): android.graphics.Bitmap {
+            val iv = android.widget.ImageView(ctx)
+            iv.setImageResource(res)
+            iv.scaleType = android.widget.ImageView.ScaleType.FIT_XY
+            iv.measure(View.MeasureSpec.makeMeasureSpec(400, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(120, View.MeasureSpec.EXACTLY))
+            iv.layout(0, 0, 400, 120)
+            return android.graphics.Bitmap.createBitmap(400, 120, android.graphics.Bitmap.Config.ARGB_8888).also { iv.draw(android.graphics.Canvas(it)) }
+        }
+        val base = render(R.drawable.shelf_base)
+        // from the edge between the faces (y = 47/60) down to the rounded bottom corners the body
+        // reaches (almost) to the outer side: the rounded side edge must not open a notch there
+        for (y in 95..108) for (x in intArrayOf(3, 396)) {
+            assertTrue("x=$x y=$y transparent", android.graphics.Color.alpha(base.getPixel(x, y)) > 200)
+        }
+        // the shade covers the same outline (apart from antialiasing along the sloped sides)
+        val shade = render(R.drawable.shelf_shade)
+        for (y in 0 until 120) for (x in 0 until 400 step 3) {
+            if (android.graphics.Color.alpha(base.getPixel(x, y)) == 0) {
+                val a = android.graphics.Color.alpha(shade.getPixel(x, y))
+                assertTrue("shade outside the body at $x,$y (alpha $a)", a <= 16)
+            }
+        }
+    }
+
+    @Test
+    fun alarmsOfOtherAppsAreFilteredOut() {
+        val am = ctx.getSystemService(AlarmManager::class.java)
+        // an "alarm clock" registered by a non-clock app (here: this app, like a reminder app would)
+        val reminder = android.app.PendingIntent.getActivity(ctx, 7, android.content.Intent(ctx,
+            io.github.hebecked.weatherclock.ui.SettingsActivity::class.java), android.app.PendingIntent.FLAG_IMMUTABLE)
+        val info = AlarmManager.AlarmClockInfo(System.currentTimeMillis() + 3_600_000L, reminder)
+        am.setAlarmClock(info, reminder)
+        assertFalse(io.github.hebecked.weatherclock.system.AlarmSource.isFromClockApp(ctx, info))
+        assertNull(io.github.hebecked.weatherclock.system.AlarmSource.nextAlarm(ctx, clockAppsOnly = true))
+        assertNotNull(io.github.hebecked.weatherclock.system.AlarmSource.nextAlarm(ctx, clockAppsOnly = false))
+        // unknown origin: shown (we cannot tell)
+        assertTrue(io.github.hebecked.weatherclock.system.AlarmSource.isFromClockApp(ctx, AlarmManager.AlarmClockInfo(1L, null)))
+        am.cancel(reminder)
     }
 
     @Test

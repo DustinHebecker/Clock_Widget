@@ -31,6 +31,26 @@ class SettingsStoreTest {
         assertEquals(ActionType.SYSTEM_INFO, s.action(ClickArea.BOTTOM_LEFT).type)
         assertEquals(ActionType.SETTINGS, s.action(ClickArea.BOTTOM_RIGHT).type)
         assertEquals(ActionType.WEATHER_DETAILS, s.action(ClickArea.WEATHER).type)
+        for (day in ClickArea.FORECAST_DAYS) assertEquals(ActionType.WEATHER_DETAILS, s.action(day).type)
+        assertTrue(s.alarmClockAppsOnly)
+    }
+
+    @Test
+    fun choicesOfOldAreasCarryOver() {
+        // 1.2 and earlier: separate date/location areas and one forecast row
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ctx.getSharedPreferences(SettingsStore.PREFS, android.content.Context.MODE_PRIVATE).edit()
+            .putString("action_date", "APP|com.example.cal/.Main")
+            .putString("action_location", "REFRESH_WEATHER")
+            .putString("action_forecast", "SYSTEM_INFO")
+            .commit()
+        val s = store.load()
+        assertEquals(ComponentName("com.example.cal", "com.example.cal.Main"), s.action(ClickArea.HEADER).component)
+        for (day in ClickArea.FORECAST_DAYS) assertEquals(ActionType.SYSTEM_INFO, s.action(day).type)
+        // once saved, the new keys win
+        store.save(s.copy(actions = s.actions + (ClickArea.DAY_2 to ClickAction(ActionType.SETTINGS))))
+        assertEquals(ActionType.SETTINGS, store.load().action(ClickArea.DAY_2).type)
+        assertEquals(ActionType.SYSTEM_INFO, store.load().action(ClickArea.DAY_3).type)
     }
 
     @Test
@@ -43,12 +63,15 @@ class SettingsStoreTest {
             dateStyle = io.github.hebecked.weatherclock.data.DateStyle.ISO,
             timeZoneMode = io.github.hebecked.weatherclock.data.TimeZoneMode.CUSTOM, customZone = "Asia/Tokyo",
             manualName = "Hamburg", manualLat = 53.55, manualLon = 9.99, updateIntervalMin = 120,
-            actions = WidgetSettings.DEFAULT_ACTIONS + (ClickArea.MINUTES to ClickAction(ActionType.APP, app)),
+            actions = WidgetSettings.DEFAULT_ACTIONS + (ClickArea.MINUTES to ClickAction(ActionType.APP, app)) +
+                (ClickArea.DAY_4 to ClickAction(ActionType.REFRESH_WEATHER)),
+            alarmClockAppsOnly = false,
         )
         store.save(s)
         val loaded = store.load()
         assertEquals(s, loaded)
         assertEquals(app, loaded.action(ClickArea.MINUTES).component)
+        assertEquals(ActionType.REFRESH_WEATHER, loaded.action(ClickArea.DAY_4).type)
     }
 
     @Test

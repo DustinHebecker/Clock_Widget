@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
+import android.text.format.DateUtils
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -21,14 +22,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -74,6 +73,7 @@ import io.github.hebecked.weatherclock.data.ClickAction
 import io.github.hebecked.weatherclock.data.ClickArea
 import io.github.hebecked.weatherclock.data.DateStyle
 import io.github.hebecked.weatherclock.data.TimeZoneMode
+import io.github.hebecked.weatherclock.system.AlarmSource
 import io.github.hebecked.weatherclock.widget.WidgetRenderer
 import io.github.hebecked.weatherclock.data.GeoResult
 import io.github.hebecked.weatherclock.data.LocationMode
@@ -529,6 +529,10 @@ private fun ContentSection(s: WidgetSettings, update: ((WidgetSettings) -> Widge
             }
         }
         SwitchRow(stringResource(R.string.show_alarm), s.showAlarm) { v -> update { it.copy(showAlarm = v) } }
+        if (s.showAlarm) {
+            SwitchRow(stringResource(R.string.alarm_clock_apps_only), s.alarmClockAppsOnly) { v -> update { it.copy(alarmClockAppsOnly = v) } }
+            NextAlarmHint()
+        }
         SwitchRow(stringResource(R.string.show_moon), s.showMoonPhase) { v -> update { it.copy(showMoonPhase = v) } }
         SwitchRow(stringResource(R.string.show_week), s.showWeekNumber) { v -> update { it.copy(showWeekNumber = v) } }
         SwitchRow(stringResource(R.string.show_battery), s.showBattery, stringResource(R.string.show_battery_summary)) { v -> update { it.copy(showBattery = v) } }
@@ -552,24 +556,48 @@ private fun WeatherSection(s: WidgetSettings, update: ((WidgetSettings) -> Widge
 private fun intervalLabel(min: Int): String =
     if (min < 60) stringResource(R.string.minutes_short, min) else stringResource(R.string.hours_short, min / 60)
 
+/** Which app registered the system's next "alarm clock" (reminder apps do that too). */
+@Composable
+private fun NextAlarmHint() {
+    val ctx = LocalContext.current
+    // (time, app label or null, from a clock app) – read once, texts resolved below
+    val next = remember {
+        runCatching { ctx.getSystemService(android.app.AlarmManager::class.java)?.nextAlarmClock }.getOrNull()?.let { info ->
+            val time = DateUtils.formatDateTime(ctx, info.triggerTime,
+                DateUtils.FORMAT_SHOW_WEEKDAY or DateUtils.FORMAT_ABBREV_WEEKDAY or DateUtils.FORMAT_SHOW_TIME)
+            val app = AlarmSource.creator(info)?.let { p ->
+                runCatching { ctx.packageManager.getApplicationInfo(p, 0).loadLabel(ctx.packageManager).toString() }.getOrDefault(p)
+            }
+            Triple(time, app, AlarmSource.isFromClockApp(ctx, info))
+        }
+    }
+    val text = if (next == null) stringResource(R.string.next_alarm_none) else {
+        val (time, app, clock) = next
+        val who = app ?: stringResource(R.string.unknown_app)
+        stringResource(if (clock) R.string.next_alarm_source_clock else R.string.next_alarm_source_other, time, who)
+    }
+    Text(text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 16.dp))
+}
+
 // ----------------------------------------------------------------------------- tap areas
 
 @Composable
 private fun ClickSection(s: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
     var editing by remember { mutableStateOf<ClickArea?>(null) }
-    var pickingAppFor by remember { mutableStateOf<ClickArea?>(null) }
     val ctx = LocalContext.current
     Section(stringResource(R.string.section_clicks)) {
         Text(stringResource(R.string.clicks_summary), style = MaterialTheme.typography.bodySmall)
-        ClickArea.entries.forEach { area ->
+        // forecast tiles only as many as the widget shows
+        ClickArea.entries.filter { !it.isForecastDay || it.dayOffset <= s.forecastDays }.forEach { area ->
             val action = s.action(area)
             ListItem(
                 leadingContent = action.component?.takeIf { action.type == ActionType.APP }?.let { cn -> { AppIcon(cn) } },
-                headlineContent = { Text(stringResource(areaName(area))) },
+                headlineContent = { Text(areaLabel(area)) },
                 supportingContent = { Text(actionLabel(ctx, action)) },
                 trailingContent = {
-                    IconButton(onClick = { pickingAppFor = area }) {
-                        Icon(Icons.Filled.Apps, contentDescription = stringResource(R.string.pick_app))
+                    IconButton(onClick = { editing = area }) {
+                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.change_action))
                     }
                 },
                 modifier = Modifier.fillMaxWidth().clickable { editing = area },
@@ -577,44 +605,22 @@ private fun ClickSection(s: WidgetSettings, update: ((WidgetSettings) -> WidgetS
         }
     }
     editing?.let { area ->
-        AlertDialog(
-            onDismissRequest = { editing = null },
-            title = { Text(stringResource(areaName(area))) },
-            text = {
-                LazyColumn {
-                    // "any app" first: linking arbitrary apps is the main use case
-                    items(listOf(ActionType.APP) + ActionType.entries.filter { it != ActionType.APP }) { type ->
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
-                            editing = null
-                            if (type == ActionType.APP) pickingAppFor = area
-                            else update { it.copy(actions = it.actions + (area to ClickAction(type))) }
-                        }) {
-                            RadioButton(selected = s.action(area).type == type, onClick = null)
-                            Text(stringResource(actionTypeName(type)), Modifier.padding(start = 8.dp, top = 12.dp, bottom = 12.dp))
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { editing = null }) { Text(stringResource(android.R.string.cancel)) } },
-        )
-    }
-    pickingAppFor?.let { area ->
-        AppPickerDialog(onDismiss = { pickingAppFor = null }) { cn ->
-            pickingAppFor = null
-            update { it.copy(actions = it.actions + (area to ClickAction(ActionType.APP, cn))) }
+        ActionPickerDialog(areaLabel(area), s.action(area), onDismiss = { editing = null }) { picked ->
+            editing = null
+            update { it.copy(actions = it.actions + (area to picked)) }
         }
     }
 }
 
-fun areaName(a: ClickArea) = when (a) {
-    ClickArea.HOURS -> R.string.area_hours
-    ClickArea.MINUTES -> R.string.area_minutes
-    ClickArea.DATE -> R.string.area_date
-    ClickArea.LOCATION -> R.string.area_location
-    ClickArea.WEATHER -> R.string.area_weather
-    ClickArea.FORECAST -> R.string.area_forecast
-    ClickArea.BOTTOM_LEFT -> R.string.area_bottom_left
-    ClickArea.BOTTOM_RIGHT -> R.string.area_bottom_right
+@Composable
+fun areaLabel(a: ClickArea): String = when (a) {
+    ClickArea.HOURS -> stringResource(R.string.area_hours)
+    ClickArea.MINUTES -> stringResource(R.string.area_minutes)
+    ClickArea.HEADER -> stringResource(R.string.area_header)
+    ClickArea.WEATHER -> stringResource(R.string.area_weather)
+    ClickArea.BOTTOM_LEFT -> stringResource(R.string.area_bottom_left)
+    ClickArea.BOTTOM_RIGHT -> stringResource(R.string.area_bottom_right)
+    else -> if (a.dayOffset == 1) stringResource(R.string.area_day_tomorrow) else stringResource(R.string.area_day_n, a.dayOffset)
 }
 
 fun actionTypeName(t: ActionType) = when (t) {
