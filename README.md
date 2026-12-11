@@ -16,13 +16,13 @@ optimiert für Pixel-Geräte. Keine Werbung, kein Tracking, keine Analytics, kei
 
 ## Installation
 
-1. `dist/WeatherClock-1.1.1.apk` auf das Telefon laden und öffnen.
+1. `dist/WeatherClock-1.1.2.apk` auf das Telefon laden und öffnen.
    Beim ersten Mal fragt Android, ob der Browser/Dateimanager Apps installieren darf. Das musst du erlauben.
 2. Homescreen lange drücken → **Widgets** → **Wetteruhr** → „3D-Wetteruhr“ (Standard 4×2) platzieren.
 3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
    einen Ort manuell suchen.
 
-SHA-256 der APK v1.1.1: `a25561e356015b687f6cb1b795d71d1a4075e1857f3e40cf584f18fdfb95e029`
+SHA-256 der APK v1.1.2: `a1dfd074eece427ee2ee67606b40638b081170004eaf14652b33ce7d12e0c44a`
 (gleicher Signaturschlüssel wie v1.0.0, lässt sich also direkt darüber installieren)
 
 ## Funktionen
@@ -88,7 +88,7 @@ Voraussetzungen: JDK 17+ (getestet mit 21) und Android SDK mit Plattform `androi
 | SDK | minSdk 31 (Android 12), target/compile 37 (Android 17) |
 | Build | Gradle 9.9, AGP 9.5 (eingebautes Kotlin 2.4), R8 mit Ressourcen-Shrinking |
 | Abhängigkeiten | nur AndroidX/Compose und kotlinx-coroutines. Netzwerk über `HttpURLConnection`, JSON über `org.json` (Plattform). |
-| Tests | 32 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen × Datumsformate × Zeitzonenmodi, Layout-Geometrie nach den Proportionen des Originals (quadratische Karten, Symbol oben rechts, Ecken-Tippflächen, Vorhersage-Regel), Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
+| Tests | 34 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen × Datumsformate × Zeitzonenmodi, Layout-Geometrie nach den Proportionen des Originals (quadratische Karten, Symbol oben rechts, Ecken-Tippflächen, Vorhersage-Regel), Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
 
 ```
 app/src/main/java/io/github/hebecked/weatherclock/

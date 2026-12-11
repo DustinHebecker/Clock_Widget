@@ -143,13 +143,16 @@ object WidgetRenderer {
         rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_END, g.iconEnd, dip)
         rv.setViewLayoutWidth(R.id.temp_block, g.rightW, dip)
         rv.setViewLayoutMargin(R.id.temp_block, RemoteViews.MARGIN_BOTTOM, g.tempBottom, dip)
-        rv.setTextViewTextSize(R.id.temperature, dip, g.tempSize * f)
-        rv.setTextViewTextSize(R.id.high_low, dip, g.hiLoSize * f)
-        rv.setTextViewTextSize(R.id.alarm_text, dip, g.smallSize * f)
+        // sizes below already include the font scale and are limited by the available space
+        rv.setTextViewTextSize(R.id.temperature, dip, g.tempSize)
+        rv.setTextViewTextSize(R.id.high_low, dip, g.hiLoSize)
+        rv.setTextViewTextSize(R.id.alarm_text, dip, g.smallSize)
         rv.setViewLayoutWidth(R.id.alarm_icon, g.smallSize, dip)
         rv.setViewLayoutHeight(R.id.alarm_icon, g.smallSize, dip)
 
-        val locSize = (g.topH * 0.30f).coerceIn(10f, 22f) * f
+        // font scale first, then the hard limit: location + condition + date (~3.1 line heights)
+        // must always fit into the top rows, otherwise the date gets cut off at large scales
+        val locSize = min((g.topH * 0.30f).coerceIn(10f, 22f) * f, (g.topH - 3f) / 3.2f)
         rv.setTextViewTextSize(R.id.location, dip, locSize)
         rv.setTextViewTextSize(R.id.condition, dip, locSize * 0.82f)
         rv.setTextViewTextSize(R.id.date, dip, locSize * 0.84f)
@@ -228,11 +231,12 @@ object WidgetRenderer {
         val iconEnd = max(0f, (rightW - iconW) / 2f)
         // temperature block: below the scene content (upper ~80 %); the next alarm (if shown) sits
         // below it on the platform's front edge, clear of the falling precipitation
-        val smallSize = (cardH * 0.16f).coerceIn(8f, min(16f, max(8f, padBottom * 0.75f)))
+        val f = s.fontScale
+        val smallSize = (cardH * 0.16f * f).coerceIn(8f, min(16f, max(8f, padBottom * 0.75f)))
         val alarmH = smallSize * 1.3f
         val tempBottom = if (alarmShown) max(0f, (padBottom - alarmH) / 2f) else padBottom * 0.25f
         val avail = stageH - tempBottom - (iconTop + iconSize * 0.78f) - (if (alarmShown) alarmH else 0f)
-        val tempSize = minOf(cardH * 0.75f, avail / 1.2f, rightW / 3.4f).coerceAtLeast(10f)
+        val tempSize = minOf(cardH * 0.75f * f, avail / 1.2f, rightW / 3.4f).coerceAtLeast(10f)
         val hiLoSize = (tempSize * 0.33f).coerceIn(8f, 18f)
         val cornerW = max(iw * 0.18f, 36f)
         return FullGeometry(
@@ -263,7 +267,7 @@ object WidgetRenderer {
         rv.setViewLayoutWidth(R.id.weather_icon, icon * WIDE_ASPECT, TypedValue.COMPLEX_UNIT_DIP)
         rv.setViewLayoutHeight(R.id.weather_icon, icon, TypedValue.COMPLEX_UNIT_DIP)
         // text space = what the wide (3:2) picture leaves; ~4 glyphs ("-12°") need ~1.8x the font size
-        val temp = min(ih * 0.40f, (weatherW - icon * WIDE_ASPECT - 4f) * 0.55f).coerceAtLeast(10f) * f
+        val temp = min(ih * 0.40f * f, (weatherW - icon * WIDE_ASPECT - 4f) * 0.55f).coerceAtLeast(10f)
         rv.setTextViewTextSize(R.id.temperature, TypedValue.COMPLEX_UNIT_DIP, temp)
         rv.setTextViewTextSize(R.id.date, TypedValue.COMPLEX_UNIT_DIP, (temp * 0.38f).coerceAtLeast(8f))
         rv.setViewVisibility(R.id.date, if (s.showDate && weatherW > 110) View.VISIBLE else View.GONE)

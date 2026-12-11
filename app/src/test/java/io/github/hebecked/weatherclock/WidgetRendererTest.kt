@@ -207,6 +207,27 @@ class WidgetRendererTest {
     }
 
     @Test
+    fun textsKeepTheirNaturalHeightAtAllFontScales() {
+        val probe = sizes + listOf(SizeF(250f, 150f), SizeF(700f, 100f), SizeF(700f, 500f), SizeF(110f, 50f), SizeF(250f, 75f))
+        val cold = state.copy(snapshot = snap.copy(forecast = snap.forecast.copy(
+            current = snap.forecast.current.copy(temperature = -12.0),
+            hourly = snap.forecast.hourly.map { it.copy(temperature = -12.0) },
+        )))
+        for (scale in listOf(0.6f, 1.0f, 1.1f, 1.3f, 1.6f)) for (size in probe) {
+            val v = inflate(WidgetSettings(fontScale = scale), size, cold)
+            for (id in intArrayOf(R.id.location, R.id.condition, R.id.date, R.id.temperature, R.id.high_low)) {
+                val tv = v.findViewById<TextView>(id) ?: continue
+                if (tv.visibility != View.VISIBLE || tv.text.isNullOrEmpty()) continue
+                val natural = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                tv.measure(natural, natural)
+                val label = "scale $scale size $size id ${ctx.resources.getResourceEntryName(id)}"
+                assertTrue("$label: height ${tv.height} < natural ${tv.measuredHeight}", tv.height >= tv.measuredHeight - 1)
+                assertTrue("$label: ${tv.lineCount} lines", tv.lineCount <= (if (id == R.id.high_low) 2 else 1))
+            }
+        }
+    }
+
+    @Test
     fun foreignTimeZoneShowsBadge() {
         val ny = WidgetSettings(timeZoneMode = io.github.hebecked.weatherclock.data.TimeZoneMode.CUSTOM, customZone = "America/New_York")
         assertEquals("America/New_York", WidgetRenderer.displayZoneId(ny, snap))
