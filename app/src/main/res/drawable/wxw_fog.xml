@@ -37,7 +37,7 @@
             </gradient>
         </aapt:attr>
     </path>
-    <path android:pathData="M10,46 L81,46 M15,52 L86,52 M10,58 L81,58"
+    <path android:pathData="M10,41.0 L81,41.0 M15,45.5 L86,45.5 M10,50.0 L81,50.0"
         android:strokeColor="#FFB0BEC5"
         android:strokeWidth="3.2"
         android:strokeLineCap="round"

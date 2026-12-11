@@ -85,7 +85,7 @@
 
                     <TextView
                         android:id="@+id/condition"
-                        style="@style/WidgetText"
+                        style="@style/WidgetText.Bold"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:ellipsize="end"

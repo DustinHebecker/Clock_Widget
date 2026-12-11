@@ -199,10 +199,10 @@ def bolt(ic, x, y, s=1.0):
     ic.add(path, fill=lin(x, y, x, y + 24 * s, [(0, "#FFFFF176"), (1, "#FFFF6F00")]), stroke="#FFE65100", width=0.6)
 
 
-def fog_lines(ic, y0, n=3, left=12, right=52):
+def fog_lines(ic, y0, n=3, left=12, right=52, step=6):
     lines = []
     for i in range(n):
-        y = y0 + i * 6
+        y = y0 + i * step
         x1 = left + (i % 2) * 5
         x2 = right - ((i + 1) % 2) * 5
         lines.append(f"M{x1},{y} L{x2},{y}")
@@ -279,39 +279,38 @@ def stars(ic, pts):
 
 def build_wide():
     w = {}
-    ic = Icon(WW, WH); ic.add(circle(48, 32, 30), fill=rad(48, 32, 30, [(0, "#55FFE082"), (1, "#00FFE082")]))
-    sun(ic, 48, 32, 16); w["wxw_clear_day"] = ic
-    ic = Icon(WW, WH); moon(ic, 44, 32, 20)
-    stars(ic, [(10, 14, 1.4), (20, 44, 1.0), (74, 12, 1.6), (84, 34, 1.1), (70, 52, 1.0), (88, 54, 1.3), (12, 30, 0.9)])
+    ic = Icon(WW, WH); ic.add(circle(48, 27, 27), fill=rad(48, 27, 27, [(0, "#55FFE082"), (1, "#00FFE082")]))
+    sun(ic, 48, 27, 14); w["wxw_clear_day"] = ic
+    ic = Icon(WW, WH); moon(ic, 46, 27, 18)
+    stars(ic, [(10, 12, 1.4), (20, 40, 1.0), (74, 10, 1.6), (84, 30, 1.1), (70, 46, 1.0), (88, 48, 1.3), (12, 28, 0.9)])
     w["wxw_clear_night"] = ic
 
-    ic = Icon(WW, WH); sun(ic, 64, 22, 14); cloud(ic, 8, 22, 62); w["wxw_partly_cloudy_day"] = ic
-    ic = Icon(WW, WH); moon(ic, 66, 20, 14); stars(ic, [(88, 10, 1.3), (86, 40, 1.0), (14, 12, 1.1)])
-    cloud(ic, 8, 22, 62); w["wxw_partly_cloudy_night"] = ic
-    ic = Icon(WW, WH); bank(ic, y=12); w["wxw_cloudy"] = ic
+    ic = Icon(WW, WH); sun(ic, 62, 18, 13); cloud(ic, 10, 14, 58); w["wxw_partly_cloudy_day"] = ic
+    ic = Icon(WW, WH); moon(ic, 64, 17, 13); stars(ic, [(88, 8, 1.3), (88, 36, 1.0), (12, 8, 1.1)])
+    cloud(ic, 10, 14, 58); w["wxw_partly_cloudy_night"] = ic
+    ic = Icon(WW, WH); bank(ic, y=9); w["wxw_cloudy"] = ic
 
-    ic = Icon(WW, WH); bank(ic, y=4); fog_lines(ic, 46, 3, left=10, right=86); w["wxw_fog"] = ic
+    ic = Icon(WW, WH); bank(ic, y=4); fog_lines(ic, 41, 3, left=10, right=86, step=4.5); w["wxw_fog"] = ic
 
-    ic = Icon(WW, WH); b = bank(ic); drops(ic, [16, 30, 44, 58, 72, 86], b - 1, 8); w["wxw_drizzle"] = ic
-    ic = Icon(WW, WH); b = bank(ic, dark=True); drops(ic, [12, 24, 36, 48, 60, 72, 84], b - 3, 10); w["wxw_rain"] = ic
+    ic = Icon(WW, WH); b = bank(ic); drops(ic, [16, 30, 44, 58, 72, 86], b - 2, 6); w["wxw_drizzle"] = ic
+    ic = Icon(WW, WH); b = bank(ic, dark=True); drops(ic, [12, 24, 36, 48, 60, 72, 84], b - 4, 9); w["wxw_rain"] = ic
     ic = Icon(WW, WH); b = bank(ic, dark=True, y=4)
-    drops(ic, [9, 18, 27, 36, 45, 54, 63, 72, 81, 89], b - 4, 13, heavy=True); w["wxw_heavy_rain"] = ic
+    drops(ic, [9, 18, 27, 36, 45, 54, 63, 72, 81, 89], b - 5, 10, heavy=True); w["wxw_heavy_rain"] = ic
 
-    ic = Icon(WW, WH); b = bank(ic); drops(ic, [18, 44, 70], b - 3, 11)
-    flakes(ic, [(31, b + 7), (57, b + 8), (83, b + 6)]); w["wxw_sleet"] = ic
+    ic = Icon(WW, WH); b = bank(ic, y=4); drops(ic, [18, 44, 70], b - 4, 9)
+    flakes(ic, [(31, b + 5), (57, b + 6), (83, b + 4)]); w["wxw_sleet"] = ic
     ic = Icon(WW, WH); b = bank(ic, y=4)
-    flakes(ic, [(16, b + 3), (30, b + 9), (44, b + 3), (58, b + 9), (72, b + 3), (86, b + 9),
-                (23, b + 15), (51, b + 15), (79, b + 15)], size=3.0)
+    flakes(ic, [(14, b + 2), (28, b + 8), (42, b + 2), (56, b + 8), (70, b + 2), (84, b + 8)], size=3.0)
     w["wxw_snow"] = ic
 
-    ic = Icon(WW, WH); sun(ic, 66, 17, 13); cloud(ic, 6, 15, 58); drops(ic, [16, 28, 40, 52], 49, 9)
+    ic = Icon(WW, WH); sun(ic, 64, 15, 12); cloud(ic, 6, 10, 58); drops(ic, [16, 28, 40, 52], 45, 6)
     w["wxw_showers_day"] = ic
-    ic = Icon(WW, WH); moon(ic, 70, 18, 14); stars(ic, [(90, 38, 1.0), (90, 6, 1.2), (52, 6, 1.0)])
-    cloud(ic, 6, 15, 58); drops(ic, [16, 28, 40, 52], 49, 9)
+    ic = Icon(WW, WH); moon(ic, 68, 15, 13); stars(ic, [(90, 34, 1.0), (90, 6, 1.2), (50, 5, 1.0)])
+    cloud(ic, 6, 10, 58); drops(ic, [16, 28, 40, 52], 45, 6)
     w["wxw_showers_night"] = ic
 
-    ic = Icon(WW, WH); b = bank(ic, dark=True, y=4); bolt(ic, 40, b - 10, 1.15)
-    drops(ic, [16, 28, 64, 76], b - 4, 11); w["wxw_thunder"] = ic
+    ic = Icon(WW, WH); b = bank(ic, dark=True, y=4); bolt(ic, 41, b - 12, 0.9)
+    drops(ic, [16, 28, 64, 76], b - 5, 8); w["wxw_thunder"] = ic
 
     ic = Icon(WW, WH); cloud(ic, 17, 10, 62)
     ic.add("M44,22 C44,17 52,17 52,22 C52,26 48,26 48,30", stroke="#FF607D8B", width=3.0)

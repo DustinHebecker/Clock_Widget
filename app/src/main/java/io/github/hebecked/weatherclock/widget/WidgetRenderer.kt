@@ -149,7 +149,7 @@ object WidgetRenderer {
         rv.setViewLayoutWidth(R.id.alarm_icon, g.smallSize, dip)
         rv.setViewLayoutHeight(R.id.alarm_icon, g.smallSize, dip)
 
-        val locSize = (g.topH * 0.27f).coerceIn(9f, 22f) * f
+        val locSize = (g.topH * 0.30f).coerceIn(10f, 22f) * f
         rv.setTextViewTextSize(R.id.location, dip, locSize)
         rv.setTextViewTextSize(R.id.condition, dip, locSize * 0.82f)
         rv.setTextViewTextSize(R.id.date, dip, locSize * 0.84f)
@@ -226,12 +226,12 @@ object WidgetRenderer {
         val iconW = iconSize * WIDE_ASPECT
         val iconTop = max(0f, topH + cardH * 0.75f - iconSize)
         val iconEnd = max(0f, (rightW - iconW) / 2f)
-        // temperature block: below the clouds (~70 % of the scene); the next alarm (if shown) sits
+        // temperature block: below the scene content (upper ~80 %); the next alarm (if shown) sits
         // below it on the platform's front edge, clear of the falling precipitation
         val smallSize = (cardH * 0.16f).coerceIn(8f, min(16f, max(8f, padBottom * 0.75f)))
         val alarmH = smallSize * 1.3f
         val tempBottom = if (alarmShown) max(0f, (padBottom - alarmH) / 2f) else padBottom * 0.25f
-        val avail = stageH - tempBottom - (iconTop + iconSize * 0.7f) - (if (alarmShown) alarmH else 0f)
+        val avail = stageH - tempBottom - (iconTop + iconSize * 0.78f) - (if (alarmShown) alarmH else 0f)
         val tempSize = minOf(cardH * 0.75f, avail / 1.2f, rightW / 3.4f).coerceAtLeast(10f)
         val hiLoSize = (tempSize * 0.33f).coerceIn(8f, 18f)
         val cornerW = max(iw * 0.18f, 36f)

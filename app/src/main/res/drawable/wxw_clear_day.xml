@@ -4,24 +4,24 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="96dp" android:height="64dp"
     android:viewportWidth="96" android:viewportHeight="64">
-    <path android:pathData="M18.00,32.00 a30.00,30.00 0 1,1 60.00,0 a30.00,30.00 0 1,1 -60.00,0 Z">
+    <path android:pathData="M21.00,27.00 a27.00,27.00 0 1,1 54.00,0 a27.00,27.00 0 1,1 -54.00,0 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="48" android:centerY="32" android:gradientRadius="30">
+            <gradient android:type="radial" android:centerX="48" android:centerY="27" android:gradientRadius="27">
                 <item android:offset="0" android:color="#55FFE082" />
                 <item android:offset="1" android:color="#00FFE082" />
             </gradient>
         </aapt:attr>
     </path>
-    <path android:pathData="M67.51,40.08 L73.87,42.72 M56.08,51.51 L58.72,57.87 M39.92,51.51 L37.28,57.87 M28.49,40.08 L22.13,42.72 M28.49,23.92 L22.13,21.28 M39.92,12.49 L37.28,6.13 M56.08,12.49 L58.72,6.13 M67.51,23.92 L73.87,21.28"
+    <path android:pathData="M65.07,34.07 L70.64,36.38 M55.07,44.07 L57.38,49.64 M40.93,44.07 L38.62,49.64 M30.93,34.07 L25.36,36.38 M30.93,19.93 L25.36,17.62 M40.93,9.93 L38.62,4.36 M55.07,9.93 L57.38,4.36 M65.07,19.93 L70.64,17.62"
         android:strokeColor="#FFFFB300"
-        android:strokeWidth="4.48"
+        android:strokeWidth="3.92"
         android:strokeLineCap="round"
         android:strokeLineJoin="round" />
-    <path android:pathData="M31.04,32.00 a16.96,16.96 0 1,1 33.92,0 a16.96,16.96 0 1,1 -33.92,0 Z"
+    <path android:pathData="M33.16,27.00 a14.84,14.84 0 1,1 29.68,0 a14.84,14.84 0 1,1 -29.68,0 Z"
         android:fillColor="#40FF8F00" />
-    <path android:pathData="M32.00,32.00 a16.00,16.00 0 1,1 32.00,0 a16.00,16.00 0 1,1 -32.00,0 Z">
+    <path android:pathData="M34.00,27.00 a14.00,14.00 0 1,1 28.00,0 a14.00,14.00 0 1,1 -28.00,0 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="radial" android:centerX="42.4" android:centerY="25.6" android:gradientRadius="24.0">
+            <gradient android:type="radial" android:centerX="43.1" android:centerY="21.4" android:gradientRadius="21.0">
                 <item android:offset="0" android:color="#FFFFF9C4" />
                 <item android:offset="0.45" android:color="#FFFFD54F" />
                 <item android:offset="1" android:color="#FFFF8F00" />

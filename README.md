@@ -16,13 +16,13 @@ optimiert für Pixel-Geräte. Keine Werbung, kein Tracking, keine Analytics, kei
 
 ## Installation
 
-1. `dist/WeatherClock-1.1.0.apk` auf das Telefon laden und öffnen.
+1. `dist/WeatherClock-1.1.1.apk` auf das Telefon laden und öffnen.
    Beim ersten Mal fragt Android, ob der Browser/Dateimanager Apps installieren darf. Das musst du erlauben.
 2. Homescreen lange drücken → **Widgets** → **Wetteruhr** → „3D-Wetteruhr“ (Standard 4×2) platzieren.
 3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
    einen Ort manuell suchen.
 
-SHA-256 der APK v1.1.0: `a037dad77b1bc09343f093e4ad0a5b583f116574ac9ed2cd0b2bb9d0bb5d11bf`
+SHA-256 der APK v1.1.1: `a25561e356015b687f6cb1b795d71d1a4075e1857f3e40cf584f18fdfb95e029`
 (gleicher Signaturschlüssel wie v1.0.0, lässt sich also direkt darüber installieren)
 
 ## Funktionen

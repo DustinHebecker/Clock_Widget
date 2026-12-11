@@ -6,6 +6,7 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
 import android.util.SizeF
+import io.github.hebecked.weatherclock.data.WeatherSnapshot
 import android.view.View
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -289,6 +290,43 @@ class WidgetRendererTest {
             }
             canvas.drawRect(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat(), paint)
             v.draw(canvas)
+            File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    /** Transparent renders of several weather situations, for composing showcase images (build/showcase). */
+    @Test
+    fun renderShowcase() {
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Berlin"))
+        val out = File("build/showcase").apply { mkdirs() }
+        val date = snap.forecast.daily.first().date
+        fun weather(code: Int, temp: Double) = snap.copy(forecast = snap.forecast.copy(
+            current = snap.forecast.current.copy(weatherCode = code, temperature = temp),
+            hourly = snap.forecast.hourly.map { it.copy(weatherCode = code, temperature = temp) },
+        ))
+        val dark = ThemePreset.DARK.colors()!!.let { c ->
+            WidgetSettings(preset = ThemePreset.DARK, cardColor = c.card, digitColor = c.digit, textColor = c.text,
+                backgroundColor = c.background, backgroundOpacity = c.bgOpacity, cardOpacity = c.cardOpacity, backgroundStyle = c.style)
+        }
+        data class V(val s: WidgetSettings, val size: SizeF, val snap: WeatherSnapshot, val h: Int, val m: Int, val alarm: Boolean)
+        // chronological: Robolectric's clock cannot be set backwards
+        val variants = linkedMapOf(
+            "compact_fog" to V(WidgetSettings(), sizes[3], weather(45, 1.0), 8, 15, false),
+            "snow_day" to V(WidgetSettings(), sizes[0], weather(73, -3.0), 9, 30, true),
+            "flat_clear_day" to V(WidgetSettings(), sizes[6], weather(1, 6.0), 11, 41, false),
+            "rain_day" to V(WidgetSettings(), sizes[0], snap, 12, 9, false),
+            "partly_day" to V(WidgetSettings(), sizes[0], weather(2, 4.0), 13, 25, false),
+            "thunder_dark" to V(dark, sizes[0], weather(95, 14.0), 14, 2, false),
+            "clear_night" to V(WidgetSettings(), sizes[0], weather(0, -1.0), 21, 47, true),
+        )
+        for ((name, v) in variants) {
+            val now = TestData.at(v.snap, date.atTime(v.h, v.m))
+            android.os.SystemClock.setCurrentTimeMillis(now.toEpochMilli())
+            val fresh = v.snap.copy(fetchedAtMillis = now.toEpochMilli() - 15 * 60_000L)
+            val st = state.copy(snapshot = fresh, now = now, nextAlarm = if (v.alarm) alarm else null)
+            val view = inflate(v.s, v.size, st)
+            val bmp = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bmp))
             File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
