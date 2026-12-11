@@ -238,6 +238,49 @@ class WidgetRendererTest {
         }
     }
 
+    /** Lowest row (relative to the view) holding a solid glyph pixel; the soft text shadow does not count. */
+    private fun lowestInkRow(view: View): Int {
+        val bmp = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bmp))
+        for (y in bmp.height - 1 downTo 0) for (x in 0 until bmp.width) {
+            if (android.graphics.Color.alpha(bmp.getPixel(x, y)) > 160) return y
+        }
+        return -1
+    }
+
+    @Test
+    fun cardLabelsNeverCoverTheDigits() {
+        // next alarm (minute card, bottom right) and moon (hour card, bottom left) stay below the digits,
+        // and the alarm text is never cut: shorter text ("06:30") or none on very small cards
+        val probe = listOf(SizeF(110f, 100f), SizeF(140f, 120f), SizeF(180f, 100f), SizeF(250f, 150f), sizes[0],
+            SizeF(320f, 180f), SizeF(400f, 100f), SizeF(700f, 150f), SizeF(700f, 500f))
+        var shown = 0
+        for (size in probe) for (scale in listOf(0.6f, 1.0f, 1.3f, 1.6f)) for (h24 in listOf(true, false)) {
+            val v = inflate(WidgetSettings(fontScale = scale, use24h = h24), size, state.copy(nextAlarm = alarm))
+            if (v.findViewById<View>(R.id.card_minutes) == null) continue   // compact layout
+            val tag = "size $size scale $scale 24h $h24"
+            val block = v.findViewById<View>(R.id.alarm_block)
+            val minutes = v.findViewById<View>(R.id.clock_minutes)
+            if (block.visibility == View.VISIBLE) {
+                shown++
+                val ink = topIn(minutes, v) + lowestInkRow(minutes)
+                assertTrue("$tag: digits (to $ink) above the alarm (from ${topIn(block, v)})", ink < topIn(block, v))
+                val tv = v.findViewById<TextView>(R.id.alarm_text)
+                val w = tv.width
+                val natural = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                tv.measure(natural, natural)
+                assertTrue("$tag: alarm '${tv.text}' width $w < natural ${tv.measuredWidth}", w >= tv.measuredWidth - 1)
+            }
+            val moon = v.findViewById<View>(R.id.moon)
+            if (moon.visibility == View.VISIBLE) {
+                val hours = v.findViewById<View>(R.id.clock_hours)
+                val ink = topIn(hours, v) + lowestInkRow(hours)
+                assertTrue("$tag: digits (to $ink) above the moon (from ${topIn(moon, v)})", ink < topIn(moon, v))
+            }
+        }
+        assertTrue("alarm shown on most sizes ($shown)", shown >= 40)
+    }
+
     @Test
     fun temperatureTextsKeepTheirNaturalWidthInFrost() {
         // worst case for the width: three-character temperatures with minus signs
@@ -526,6 +569,8 @@ class WidgetRendererTest {
             "low_partly" to V(WidgetSettings(), SizeF(320f, 110f), weather(2, 4.0), 11, 58, false),
             "rain_day" to V(WidgetSettings(), sizes[0], snap, 12, 9, false),
             "partly_day" to V(WidgetSettings(), sizes[0], weather(2, 4.0), 13, 25, false),
+            "big_font_alarm" to V(WidgetSettings(fontScale = 1.3f), SizeF(320f, 180f), weather(2, 4.0), 13, 38, true),
+            "small_alarm_12h" to V(WidgetSettings(use24h = false), SizeF(180f, 110f), weather(2, 4.0), 13, 44, true),
             "thunder_dark" to V(dark, sizes[0], weather(95, 14.0), 14, 2, false),
             "showers_graphite" to V(preset(ThemePreset.GRAPHITE), sizes[0], weather(80, 8.0), 16, 10, false),
             "clear_night" to V(WidgetSettings(), sizes[0], weather(0, -1.0), 21, 47, true),

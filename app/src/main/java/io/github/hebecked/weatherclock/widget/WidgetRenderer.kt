@@ -3,6 +3,8 @@ package io.github.hebecked.weatherclock.widget
 import android.app.AlarmManager
 import android.content.Context
 import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.format.DateFormat
@@ -79,6 +81,16 @@ object WidgetRenderer {
     const val TILE_MARGIN_V = 2f
     /** Text luminance above which the forecast tile is dark (equal contrast to black and white). */
     const val TILE_LUMINANCE_SPLIT = 0.18f
+    /** Glyph bottom of the centred card digits below the card centre, in em (condensed bold, no font padding). */
+    const val GLYPH_BELOW_CENTER = 0.38f
+    /** Line height of the small card labels (no font padding), in em. */
+    const val LABEL_LINE_HEIGHT = 1.2f
+    const val MOON_MARGIN_BOTTOM = 3f
+    const val ALARM_ICON_GAP = 2f
+    /** Below this the next alarm is not shown on the minute card (too small to read). */
+    const val MIN_ALARM_LABEL = 6.5f
+    /** At most this share of the card height goes to moon / alarm (digits keep >= ~half the card height). */
+    const val MAX_LABEL_RESERVE = 0.32f
 
     fun resolveColors(context: Context, s: WidgetSettings): ResolvedColors {
         fun pct(p: Int) = (p.coerceIn(0, 100) * 255 / 100f).roundToInt()
@@ -145,22 +157,36 @@ object WidgetRenderer {
         rv.setViewLayoutHeight(R.id.card_hours, g.cardH, dip)
         rv.setViewLayoutHeight(R.id.card_minutes, g.cardH, dip)
         rv.setViewLayoutMargin(R.id.card_minutes, RemoteViews.MARGIN_START, g.gap, dip)
-        val digit = digitSize(g.cardW, g.cardH, f)
+        // moon (hour card, bottom left) and next alarm (minute card, bottom right) keep the digits above them
+        // on tiny cards they are left out rather than squeezing the digits below ~half the card height
+        val maxReserve = g.cardH * MAX_LABEL_RESERVE
+        val moonSize = (g.cardH * 0.17f).coerceIn(6f, 22f)
+        val moonShown = s.showMoonPhase && moonSize + MOON_MARGIN_BOTTOM + 1f <= maxReserve
+        rv.setViewLayoutWidth(R.id.moon, moonSize, dip)
+        rv.setViewLayoutHeight(R.id.moon, moonSize, dip)
+        rv.setViewVisibility(R.id.moon, if (moonShown) View.VISIBLE else View.GONE)
+        val alarmBottom = alarmMarginBottom(g.cardH)
+        val label = st.nextAlarm?.takeIf { s.showAlarm }
+            ?.let { alarmLabel(s, st, it.triggerTime, g.cardW, g.cardH) }
+            ?.let { it.copy(size = min(it.size, (maxReserve - alarmBottom - 1f) / LABEL_LINE_HEIGHT)) }
+            ?.takeIf { it.size >= MIN_ALARM_LABEL }
+        val reserve = max(
+            if (moonShown) moonSize + MOON_MARGIN_BOTTOM + 1f else 0f,
+            if (label != null) label.size * LABEL_LINE_HEIGHT + alarmBottom + 1f else 0f,
+        )
+        val digit = digitSize(g.cardW, g.cardH, f, reserve)
         rv.setTextViewTextSize(R.id.clock_hours, dip, digit)
         rv.setTextViewTextSize(R.id.clock_minutes, dip, digit)
         rv.setTextViewTextSize(R.id.ampm, dip, (g.cardH * 0.13f).coerceIn(7f, 14f))
-        val moonSize = (g.cardH * 0.17f).coerceIn(8f, 22f)
-        rv.setViewLayoutWidth(R.id.moon, moonSize, dip)
-        rv.setViewLayoutHeight(R.id.moon, moonSize, dip)
-        // next alarm in the lower part of the minute card, as small as the moon, never wider than the card
-        // ("Sa. 06:30" ~ 4.5 em plus icon; "Sat 6:30 AM" ~ 5.5 em)
-        val alarmSize = min((g.cardH * 0.12f * f).coerceIn(7f, 14f), (g.cardW - 10f) / if (s.use24h) 5.6f else 6.8f)
-            .coerceAtLeast(6f)
-        rv.setTextViewTextSize(R.id.alarm_text, dip, alarmSize)
-        rv.setViewLayoutWidth(R.id.alarm_icon, alarmSize, dip)
-        rv.setViewLayoutHeight(R.id.alarm_icon, alarmSize, dip)
-        rv.setViewLayoutMargin(R.id.alarm_block, RemoteViews.MARGIN_END, (g.cardW * 0.06f).coerceIn(3f, 6f), dip)
-        rv.setViewLayoutMargin(R.id.alarm_block, RemoteViews.MARGIN_BOTTOM, (g.cardH * 0.04f).coerceIn(2f, 5f), dip)
+        if (label != null) {
+            rv.setTextViewText(R.id.alarm_text, label.text)
+            rv.setTextViewTextSize(R.id.alarm_text, dip, label.size)
+            rv.setViewLayoutWidth(R.id.alarm_icon, label.size, dip)
+            rv.setViewLayoutHeight(R.id.alarm_icon, label.size, dip)
+            rv.setViewLayoutMargin(R.id.alarm_block, RemoteViews.MARGIN_END, alarmMarginEnd(g.cardW), dip)
+            rv.setViewLayoutMargin(R.id.alarm_block, RemoteViews.MARGIN_BOTTOM, alarmBottom, dip)
+            rv.setViewVisibility(R.id.alarm_block, View.VISIBLE)
+        } else rv.setViewVisibility(R.id.alarm_block, View.GONE)
 
         // --- weather scene (right half) and temperature block below its clouds
         rv.setViewLayoutWidth(R.id.weather_icon, g.sceneW, dip)
@@ -340,9 +366,45 @@ object WidgetRenderer {
     }
 
     /** Largest digit size that fits two condensed bold digits into the card. */
-    fun digitSize(cardW: Float, cardH: Float, fontScale: Float): Float {
+    /**
+     * Digit size on a flip card. [bottomReserve] (dp) at the card's bottom stays free of the glyphs
+     * (moon, next alarm): the digits are centred, their glyphs end ~[GLYPH_BELOW_CENTER] em below the centre.
+     */
+    fun digitSize(cardW: Float, cardH: Float, fontScale: Float, bottomReserve: Float = 0f): Float {
         val base = min(cardH * 0.74f, cardW * 0.78f)
-        return min(base * fontScale, min(cardH * 0.95f, cardW * 0.98f))
+        val free = if (bottomReserve > 0f) (cardH / 2f - bottomReserve) / GLYPH_BELOW_CENTER else Float.MAX_VALUE
+        return minOf(base * fontScale, cardH * 0.95f, cardW * 0.98f, free)
+    }
+
+    internal data class AlarmLabel(val text: String, val size: Float)
+
+    private fun alarmMarginEnd(cardW: Float) = (cardW * 0.06f).coerceIn(3f, 6f)
+    private fun alarmMarginBottom(cardH: Float) = (cardH * 0.04f).coerceIn(2f, 5f)
+
+    /**
+     * Text and size of the next alarm on the minute card: "Sa. 06:30", or only the time (12 h: without
+     * AM/PM at last) when the card is too narrow; null when not even that fits.
+     */
+    internal fun alarmLabel(s: WidgetSettings, st: RenderState, trigger: Long, cardW: Float, cardH: Float): AlarmLabel? {
+        val t = Instant.ofEpochMilli(trigger).atZone(st.zone)
+        val time = DateTimeFormatter.ofPattern(if (s.use24h) "HH:mm" else "h:mm a", st.locale).format(t)
+        val candidates = buildList {
+            add("${t.dayOfWeek.getDisplayName(TextStyle.SHORT, st.locale)} $time")
+            add(time)
+            if (!s.use24h) add(DateTimeFormatter.ofPattern("h:mm", st.locale).format(t))
+        }
+        val wanted = (cardH * 0.11f * min(s.fontScale, 1.2f)).coerceIn(7f, 13f)
+        val avail = cardW - alarmMarginEnd(cardW) - 3f - ALARM_ICON_GAP
+        val paint = Paint().apply {
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+            textSize = 100f
+        }
+        for (text in candidates) {
+            val em = paint.measureText(text) / 100f * 1.08f          // safety for font differences
+            val size = min(wanted, avail / (em + 1f))                 // text plus a square icon
+            if (size >= MIN_ALARM_LABEL) return AlarmLabel(text, size)
+        }
+        return null
     }
 
     // ------------------------------------------------------------------ parts
@@ -464,21 +526,8 @@ object WidgetRenderer {
         } else rv.setViewVisibility(R.id.zone_badge, View.GONE)
         if (s.showDate || s.showWeekNumber || s.showBattery || zoneDiffers) rv.setViewVisibility(R.id.date_block, View.VISIBLE)
 
-        // next alarm on the minute card
-        val alarm = st.nextAlarm
-        if (s.showAlarm && alarm != null) {
-            val t = Instant.ofEpochMilli(alarm.triggerTime).atZone(st.zone)
-            val day = t.dayOfWeek.getDisplayName(TextStyle.SHORT, st.locale)
-            val time = DateTimeFormatter.ofPattern(if (s.use24h) "HH:mm" else "h:mm a", st.locale).format(t)
-            rv.setTextViewText(R.id.alarm_text, "$day $time")
-            rv.setViewVisibility(R.id.alarm_block, View.VISIBLE)
-        } else rv.setViewVisibility(R.id.alarm_block, View.GONE)
-
-        // moon phase on the hour card
-        if (s.showMoonPhase) {
-            rv.setInt(R.id.moon, "setImageLevel", MoonPhase.at(st.now).index)
-            rv.setViewVisibility(R.id.moon, View.VISIBLE)
-        } else rv.setViewVisibility(R.id.moon, View.GONE)
+        // moon phase on the hour card (visibility: buildFull, depends on the card size)
+        if (s.showMoonPhase) rv.setInt(R.id.moon, "setImageLevel", MoonPhase.at(st.now).index)
     }
 
     private fun applyWeather(ctx: Context, rv: RemoteViews, s: WidgetSettings, st: RenderState, full: Boolean) {
