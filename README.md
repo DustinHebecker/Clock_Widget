@@ -22,7 +22,7 @@ optimiert für Pixel-Geräte. Keine Werbung, kein Tracking, keine Analytics, kei
 3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
    einen Ort manuell suchen.
 
-SHA-256 der APK v1.1.0: `1498d99e85c8101c4c41845a4a9a3475050cf7a56118f4ca724d8164ab61ce5e`
+SHA-256 der APK v1.1.0: `a037dad77b1bc09343f093e4ad0a5b583f116574ac9ed2cd0b2bb9d0bb5d11bf`
 (gleicher Signaturschlüssel wie v1.0.0, lässt sich also direkt darüber installieren)
 
 ## Funktionen

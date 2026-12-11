@@ -262,7 +262,8 @@ object WidgetRenderer {
         val icon = min(ih * 0.95f, weatherW * 0.55f / WIDE_ASPECT)
         rv.setViewLayoutWidth(R.id.weather_icon, icon * WIDE_ASPECT, TypedValue.COMPLEX_UNIT_DIP)
         rv.setViewLayoutHeight(R.id.weather_icon, icon, TypedValue.COMPLEX_UNIT_DIP)
-        val temp = min(ih * 0.40f, (weatherW - icon) * 0.4f).coerceAtLeast(10f) * f
+        // text space = what the wide (3:2) picture leaves; ~4 glyphs ("-12°") need ~1.8x the font size
+        val temp = min(ih * 0.40f, (weatherW - icon * WIDE_ASPECT - 4f) * 0.55f).coerceAtLeast(10f) * f
         rv.setTextViewTextSize(R.id.temperature, TypedValue.COMPLEX_UNIT_DIP, temp)
         rv.setTextViewTextSize(R.id.date, TypedValue.COMPLEX_UNIT_DIP, (temp * 0.38f).coerceAtLeast(8f))
         rv.setViewVisibility(R.id.date, if (s.showDate && weatherW > 110) View.VISIBLE else View.GONE)
