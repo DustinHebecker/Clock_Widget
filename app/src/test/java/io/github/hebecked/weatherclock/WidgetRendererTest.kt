@@ -1,0 +1,185 @@
+package io.github.hebecked.weatherclock
+
+import android.app.AlarmManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.util.SizeF
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import android.widget.TextView
+import androidx.test.core.app.ApplicationProvider
+import io.github.hebecked.weatherclock.data.BackgroundStyle
+import io.github.hebecked.weatherclock.data.ThemePreset
+import io.github.hebecked.weatherclock.data.WidgetSettings
+import io.github.hebecked.weatherclock.data.colors
+import io.github.hebecked.weatherclock.widget.RenderState
+import io.github.hebecked.weatherclock.widget.WidgetRenderer
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import java.time.ZoneId
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/**
+ * Inflates the real RemoteViews (as a launcher would) for many sizes and settings. This catches
+ * non-remotable method calls, missing views and layout overflows; it also writes PNG previews.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(qualifiers = "w411dp-h914dp-xxhdpi")
+class WidgetRendererTest {
+    private val ctx: Context = ApplicationProvider.getApplicationContext()
+    private val snap = TestData.berlinSnapshot()
+    private val evening = TestData.at(snap, snap.forecast.daily.first().sunset!!.plusHours(2))
+    private val alarm = AlarmManager.AlarmClockInfo(evening.toEpochMilli() + 10 * 3600_000L, null)
+    private val state = RenderState(
+        snapshot = snap, now = evening, batteryPercent = 87, nextAlarm = alarm,
+        zone = ZoneId.of("Europe/Berlin"), locale = Locale.GERMANY,
+    )
+
+    private val sizes = listOf(
+        SizeF(320f, 180f), // 4x2 (default)
+        SizeF(380f, 200f), // 5x2
+        SizeF(250f, 150f), // 3x2 narrow
+        SizeF(320f, 75f),  // 4x1 compact
+        SizeF(400f, 320f), // 4x3+
+        SizeF(180f, 60f),  // smallest
+    )
+
+    private fun inflate(s: WidgetSettings, size: SizeF, st: RenderState = state): View {
+        val rv = WidgetRenderer.buildForSize(ctx, s, st, size)
+        val parent = FrameLayout(ctx)
+        val view = rv.apply(ctx, parent)
+        val density = ctx.resources.displayMetrics.density
+        val w = (size.width * density).roundToInt()
+        val h = (size.height * density).roundToInt()
+        parent.addView(view, FrameLayout.LayoutParams(w, h))
+        parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        parent.layout(0, 0, w, h)
+        return view
+    }
+
+    private fun texts(v: View): List<String> = when (v) {
+        is TextView -> listOf(v.text.toString())
+        is ViewGroup -> (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    @Test
+    fun allPresetsAndSizesInflate() {
+        for (preset in ThemePreset.entries) {
+            val c = preset.colors()
+            val s = if (c == null) WidgetSettings(preset = preset) else WidgetSettings(
+                preset = preset, cardColor = c.card, digitColor = c.digit, textColor = c.text,
+                backgroundColor = c.background, backgroundOpacity = c.bgOpacity, cardOpacity = c.cardOpacity, backgroundStyle = c.style,
+            )
+            for (size in sizes) inflate(s, size)
+        }
+        for (style in BackgroundStyle.entries) inflate(WidgetSettings(backgroundStyle = style), sizes[0])
+        for (scale in listOf(0.6f, 1.6f)) for (size in sizes) inflate(WidgetSettings(fontScale = scale, use24h = false, showWeekNumber = true, showBattery = true), size)
+    }
+
+    @Test
+    fun fullLayoutShowsWeatherForecastAndExtras() {
+        val v = inflate(WidgetSettings(showWeekNumber = true, showBattery = true), sizes[0])
+        val all = texts(v)
+        assertTrue(all.toString(), all.contains("Berlin"))
+        val temp = WidgetRenderer.formatTemp(snap.conditionsAt(evening).first)
+        assertTrue(all.toString(), all.contains(temp))
+        assertTrue(all.toString(), all.any { Regex("(KW |W)\\d+").matches(it) })
+        assertTrue(all.toString(), all.contains("87%"))
+        val forecast = v.findViewById<ViewGroup>(R.id.forecast_container)
+        assertTrue("forecast items: ${forecast.childCount}", forecast.childCount in 2..4)
+        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.alarm_block).visibility)
+        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.moon).visibility)
+        // clickable hotspots
+        for (id in intArrayOf(R.id.card_hours, R.id.card_minutes, R.id.weather_icon, R.id.btn_left, R.id.btn_right, R.id.date_block)) {
+            assertTrue("clickable $id", v.findViewById<View>(id).hasOnClickListeners())
+        }
+        // texts must not be clipped horizontally at the default size
+        for (id in intArrayOf(R.id.clock_hours, R.id.clock_minutes, R.id.temperature)) {
+            val tv = v.findViewById<TextView>(id)
+            assertTrue("$id has ${tv.lineCount} lines", tv.lineCount <= 1)
+        }
+    }
+
+    @Test
+    fun nightShowsMoonIcon() {
+        val v = inflate(WidgetSettings(), sizes[0])
+        val icon = v.findViewById<android.widget.ImageView>(R.id.weather_icon)
+        assertNotNull(icon.drawable)
+        assertFalse(snap.isDaylight(evening))
+    }
+
+    @Test
+    fun compactLayoutHasNoForecast() {
+        val v = inflate(WidgetSettings(), sizes[3])
+        assertEquals(null, v.findViewById<View>(R.id.forecast_container))
+        assertTrue(v.findViewById<View>(R.id.card_hours).hasOnClickListeners())
+    }
+
+    @Test
+    fun noDataShowsPlaceholders() {
+        val v = inflate(WidgetSettings(), sizes[0], state.copy(snapshot = null, needsLocation = true))
+        val all = texts(v)
+        assertTrue(all.toString(), all.contains(ctx.getString(R.string.tap_to_set_location)))
+        assertTrue(all.contains(ctx.getString(R.string.temp_placeholder)))
+    }
+
+    @Test
+    fun responsiveRemoteViewsForTwoSizes() {
+        val rv = WidgetRenderer.build(ctx, WidgetSettings(), state, listOf(SizeF(300f, 190f), SizeF(420f, 110f)))
+        assertNotNull(rv)
+        val single = WidgetRenderer.build(ctx, WidgetSettings(), state, emptyList())
+        assertNotNull(single.apply(ctx, FrameLayout(ctx)))
+    }
+
+    /** Renders previews to app/build/previews (inspected manually / used as store-like screenshots). */
+    @Test
+    fun renderPreviews() {
+        // Show a nice time (10:08 local) instead of the test clock's 1970 epoch.
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Berlin"))
+        android.os.SystemClock.setCurrentTimeMillis(TestData.at(snap, snap.forecast.daily.first().date.atTime(10, 8)).toEpochMilli())
+        val out = File("build/previews").apply { mkdirs() }
+        val variants = mapOf(
+            "classic_4x2" to (WidgetSettings() to sizes[0]),
+            "classic_5x2" to (WidgetSettings(showWeekNumber = true, showBattery = true) to sizes[1]),
+            "dark_4x2" to (ThemePreset.DARK.colors()!!.let { c ->
+                WidgetSettings(preset = ThemePreset.DARK, cardColor = c.card, digitColor = c.digit, textColor = c.text,
+                    backgroundColor = c.background, backgroundOpacity = c.bgOpacity, cardOpacity = c.cardOpacity, backgroundStyle = c.style)
+            } to sizes[0]),
+            "light_4x2" to (ThemePreset.LIGHT.colors()!!.let { c ->
+                WidgetSettings(preset = ThemePreset.LIGHT, cardColor = c.card, digitColor = c.digit, textColor = c.text,
+                    backgroundColor = c.background, backgroundOpacity = c.bgOpacity, cardOpacity = c.cardOpacity, backgroundStyle = c.style)
+            } to sizes[0]),
+            "compact_4x1" to (WidgetSettings() to sizes[3]),
+            "large_4x3" to (WidgetSettings(forecastDays = 5) to sizes[4]),
+        )
+        for ((name, pair) in variants) {
+            val (s, size) = pair
+            val day = state.copy(now = TestData.at(snap, snap.forecast.current.time!!))
+            val v = inflate(s, size, day)
+            val bmp = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+            val canvas = Canvas(bmp)
+            // wallpaper-like gradient behind the widget
+            val paint = android.graphics.Paint().apply {
+                shader = android.graphics.LinearGradient(0f, 0f, 0f, bmp.height.toFloat(),
+                    Color.rgb(62, 109, 156), Color.rgb(91, 138, 78), android.graphics.Shader.TileMode.CLAMP)
+            }
+            canvas.drawRect(0f, 0f, bmp.width.toFloat(), bmp.height.toFloat(), paint)
+            v.draw(canvas)
+            File(out, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+}

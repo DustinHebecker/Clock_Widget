@@ -1,0 +1,203 @@
+package io.github.hebecked.weatherclock.data
+
+import android.content.ComponentName
+import android.content.Context
+import android.content.SharedPreferences
+import androidx.core.content.edit
+
+/** Areas of the widget that react to taps. */
+enum class ClickArea(val key: String) {
+    HOURS("hours"),
+    MINUTES("minutes"),
+    DATE("date"),
+    LOCATION("location"),
+    WEATHER("weather"),
+    FORECAST("forecast"),
+    BOTTOM_LEFT("bottom_left"),
+    BOTTOM_RIGHT("bottom_right"),
+}
+
+enum class ActionType {
+    NONE, APP, ALARMS, CALENDAR, WEATHER_DETAILS, SYSTEM_INFO, SETTINGS, REFRESH_WEATHER
+}
+
+/** What happens when a [ClickArea] is tapped. [component] is only used for [ActionType.APP]. */
+data class ClickAction(val type: ActionType, val component: ComponentName? = null) {
+    fun encode(): String = when (type) {
+        ActionType.APP -> "APP|" + (component?.flattenToString() ?: "")
+        else -> type.name
+    }
+
+    companion object {
+        fun decode(raw: String?, fallback: ClickAction): ClickAction {
+            if (raw.isNullOrBlank()) return fallback
+            val parts = raw.split('|', limit = 2)
+            val type = runCatching { ActionType.valueOf(parts[0]) }.getOrNull() ?: return fallback
+            if (type != ActionType.APP) return ClickAction(type)
+            val cn = parts.getOrNull(1)?.let { ComponentName.unflattenFromString(it) } ?: return fallback
+            return ClickAction(ActionType.APP, cn)
+        }
+    }
+}
+
+enum class TempUnit { CELSIUS, FAHRENHEIT }
+enum class WindUnit { KMH, MS, MPH, KN }
+enum class LocationMode { AUTO, MANUAL }
+
+/** Color theme presets; [CUSTOM] uses the stored colors, [DYNAMIC] derives colors from the wallpaper. */
+enum class ThemePreset { CLASSIC, DARK, LIGHT, GLASS, DYNAMIC, CUSTOM }
+
+/** What is drawn behind the clock: the 3D platform, a rounded panel, or nothing. */
+enum class BackgroundStyle { SHELF, PANEL, NONE }
+
+data class WidgetSettings(
+    val preset: ThemePreset = ThemePreset.CLASSIC,
+    val cardColor: Int = 0xFFEDEDED.toInt(),
+    val digitColor: Int = 0xFF1A1A1A.toInt(),
+    val textColor: Int = 0xFFFFFFFF.toInt(),
+    val backgroundColor: Int = 0xFF2A2F36.toInt(),
+    val backgroundStyle: BackgroundStyle = BackgroundStyle.SHELF,
+    /** 0..100 % opacity of the platform/panel behind the clock. */
+    val backgroundOpacity: Int = 75,
+    /** 0..100 % opacity of the flip cards. */
+    val cardOpacity: Int = 100,
+    /** Multiplier for all text sizes (0.6 .. 1.6). */
+    val fontScale: Float = 1.0f,
+    val use24h: Boolean = true,
+    val showDate: Boolean = true,
+    val showCondition: Boolean = true,
+    val showAlarm: Boolean = true,
+    val showMoonPhase: Boolean = true,
+    val showLocation: Boolean = true,
+    val showWeekNumber: Boolean = false,
+    val showBattery: Boolean = false,
+    val showForecast: Boolean = true,
+    val forecastDays: Int = 4,
+    val showHighLow: Boolean = true,
+    val tempUnit: TempUnit = TempUnit.CELSIUS,
+    val windUnit: WindUnit = WindUnit.KMH,
+    val locationMode: LocationMode = LocationMode.AUTO,
+    val manualName: String = "",
+    val manualLat: Double = Double.NaN,
+    val manualLon: Double = Double.NaN,
+    /** Weather refresh interval in minutes (JobScheduler minimum is 15). */
+    val updateIntervalMin: Int = 60,
+    val actions: Map<ClickArea, ClickAction> = DEFAULT_ACTIONS,
+) {
+    fun action(area: ClickArea): ClickAction = actions[area] ?: DEFAULT_ACTIONS.getValue(area)
+
+    val hasManualLocation: Boolean get() = !manualLat.isNaN() && !manualLon.isNaN()
+
+    companion object {
+        val DEFAULT_ACTIONS: Map<ClickArea, ClickAction> = mapOf(
+            ClickArea.HOURS to ClickAction(ActionType.ALARMS),
+            ClickArea.MINUTES to ClickAction(ActionType.CALENDAR),
+            ClickArea.DATE to ClickAction(ActionType.CALENDAR),
+            ClickArea.LOCATION to ClickAction(ActionType.REFRESH_WEATHER),
+            ClickArea.WEATHER to ClickAction(ActionType.WEATHER_DETAILS),
+            ClickArea.FORECAST to ClickAction(ActionType.WEATHER_DETAILS),
+            ClickArea.BOTTOM_LEFT to ClickAction(ActionType.SYSTEM_INFO),
+            ClickArea.BOTTOM_RIGHT to ClickAction(ActionType.SETTINGS),
+        )
+
+        val INTERVALS = listOf(30, 60, 120, 180, 360)
+    }
+}
+
+/** Colors of a preset; returns null for presets that are resolved elsewhere (CUSTOM, DYNAMIC). */
+data class PresetColors(
+    val card: Int, val digit: Int, val text: Int, val background: Int,
+    val bgOpacity: Int, val cardOpacity: Int, val style: BackgroundStyle,
+)
+
+fun ThemePreset.colors(): PresetColors? = when (this) {
+    // Light flip cards with dark digits on a dark glass platform (like the classic widget).
+    ThemePreset.CLASSIC -> PresetColors(0xFFEDEDED.toInt(), 0xFF1A1A1A.toInt(), 0xFFFFFFFF.toInt(), 0xFF2A2F36.toInt(), 75, 100, BackgroundStyle.SHELF)
+    ThemePreset.DARK -> PresetColors(0xFF1F1F1F.toInt(), 0xFFF2F2F2.toInt(), 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 60, 100, BackgroundStyle.SHELF)
+    ThemePreset.LIGHT -> PresetColors(0xFFFFFFFF.toInt(), 0xFF202124.toInt(), 0xFF202124.toInt(), 0xFFF1F3F4.toInt(), 85, 100, BackgroundStyle.PANEL)
+    ThemePreset.GLASS -> PresetColors(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 30, 40, BackgroundStyle.PANEL)
+    ThemePreset.DYNAMIC, ThemePreset.CUSTOM -> null
+}
+
+/** SharedPreferences backed store. All widgets share one configuration. */
+class SettingsStore(context: Context) {
+    private val prefs: SharedPreferences =
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun load(): WidgetSettings {
+        val d = WidgetSettings()
+        val actions = ClickArea.entries.associateWith { area ->
+            ClickAction.decode(prefs.getString("action_${area.key}", null), d.action(area))
+        }
+        return WidgetSettings(
+            preset = enumOr(prefs.getString("preset", null), d.preset),
+            cardColor = prefs.getInt("card_color", d.cardColor),
+            digitColor = prefs.getInt("digit_color", d.digitColor),
+            textColor = prefs.getInt("text_color", d.textColor),
+            backgroundColor = prefs.getInt("bg_color", d.backgroundColor),
+            backgroundStyle = enumOr(prefs.getString("bg_style", null), d.backgroundStyle),
+            backgroundOpacity = prefs.getInt("bg_opacity", d.backgroundOpacity).coerceIn(0, 100),
+            cardOpacity = prefs.getInt("card_opacity", d.cardOpacity).coerceIn(0, 100),
+            fontScale = prefs.getFloat("font_scale", d.fontScale).coerceIn(0.6f, 1.6f),
+            use24h = prefs.getBoolean("use_24h", d.use24h),
+            showDate = prefs.getBoolean("show_date", d.showDate),
+            showCondition = prefs.getBoolean("show_condition", d.showCondition),
+            showAlarm = prefs.getBoolean("show_alarm", d.showAlarm),
+            showMoonPhase = prefs.getBoolean("show_moon", d.showMoonPhase),
+            showLocation = prefs.getBoolean("show_location", d.showLocation),
+            showWeekNumber = prefs.getBoolean("show_week", d.showWeekNumber),
+            showBattery = prefs.getBoolean("show_battery", d.showBattery),
+            showForecast = prefs.getBoolean("show_forecast", d.showForecast),
+            forecastDays = prefs.getInt("forecast_days", d.forecastDays).coerceIn(2, 6),
+            showHighLow = prefs.getBoolean("show_high_low", d.showHighLow),
+            tempUnit = enumOr(prefs.getString("temp_unit", null), d.tempUnit),
+            windUnit = enumOr(prefs.getString("wind_unit", null), d.windUnit),
+            locationMode = enumOr(prefs.getString("location_mode", null), d.locationMode),
+            manualName = prefs.getString("manual_name", d.manualName) ?: "",
+            manualLat = prefs.getString("manual_lat", null)?.toDoubleOrNull() ?: Double.NaN,
+            manualLon = prefs.getString("manual_lon", null)?.toDoubleOrNull() ?: Double.NaN,
+            updateIntervalMin = prefs.getInt("update_interval", d.updateIntervalMin).coerceIn(15, 24 * 60),
+            actions = actions,
+        )
+    }
+
+    fun save(s: WidgetSettings) {
+        prefs.edit {
+            putString("preset", s.preset.name)
+            putInt("card_color", s.cardColor)
+            putInt("digit_color", s.digitColor)
+            putInt("text_color", s.textColor)
+            putInt("bg_color", s.backgroundColor)
+            putString("bg_style", s.backgroundStyle.name)
+            putInt("bg_opacity", s.backgroundOpacity)
+            putInt("card_opacity", s.cardOpacity)
+            putFloat("font_scale", s.fontScale)
+            putBoolean("use_24h", s.use24h)
+            putBoolean("show_date", s.showDate)
+            putBoolean("show_condition", s.showCondition)
+            putBoolean("show_alarm", s.showAlarm)
+            putBoolean("show_moon", s.showMoonPhase)
+            putBoolean("show_location", s.showLocation)
+            putBoolean("show_week", s.showWeekNumber)
+            putBoolean("show_battery", s.showBattery)
+            putBoolean("show_forecast", s.showForecast)
+            putInt("forecast_days", s.forecastDays)
+            putBoolean("show_high_low", s.showHighLow)
+            putString("temp_unit", s.tempUnit.name)
+            putString("wind_unit", s.windUnit.name)
+            putString("location_mode", s.locationMode.name)
+            putString("manual_name", s.manualName)
+            putString("manual_lat", if (s.manualLat.isNaN()) null else s.manualLat.toString())
+            putString("manual_lon", if (s.manualLon.isNaN()) null else s.manualLon.toString())
+            putInt("update_interval", s.updateIntervalMin)
+            ClickArea.entries.forEach { putString("action_${it.key}", s.action(it).encode()) }
+        }
+    }
+
+    private inline fun <reified E : Enum<E>> enumOr(raw: String?, fallback: E): E =
+        raw?.let { r -> enumValues<E>().firstOrNull { it.name == r } } ?: fallback
+
+    companion object {
+        const val PREFS = "settings"
+    }
+}

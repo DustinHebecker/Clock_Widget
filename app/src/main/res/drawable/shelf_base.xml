@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Perspective platform (top face + front edge); colored at runtime. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="200dp" android:height="60dp"
+    android:viewportWidth="200" android:viewportHeight="60">
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M18,0 L182,0 Q186,0 187.5,3.5 L199,46 Q200,49 196,49 L4,49 Q0,49 1,46 L12.5,3.5 Q14,0 18,0 Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M4,49 L196,49 Q200,49 200,52 L200,55 Q200,60 195,60 L5,60 Q0,60 0,55 L0,52 Q0,49 4,49 Z" />
+</vector>

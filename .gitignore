@@ -1,0 +1,16 @@
+.gradle/
+build/
+/local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+*.keystore
+!debug-shared.keystore
+/release/
+
+# Release signing material (keep a backup, never commit)
+keystore.properties
+signing/
+dist/*.idsig
+__pycache__/
