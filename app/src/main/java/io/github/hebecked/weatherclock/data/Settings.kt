@@ -121,7 +121,6 @@ data class WidgetSettings(
     }
 }
 
-/** Colors of a preset; returns null for presets that are resolved elsewhere (CUSTOM, DYNAMIC). */
 /** Default platform color: light grey, shaded to a 3D look by shelf_shade. */
 const val PLATFORM_GREY: Int = 0xFF878B90.toInt()
 
@@ -130,6 +129,7 @@ data class PresetColors(
     val bgOpacity: Int, val cardOpacity: Int, val style: BackgroundStyle,
 )
 
+/** Colors of a preset; returns null for presets that are resolved elsewhere (CUSTOM, DYNAMIC). */
 fun ThemePreset.colors(): PresetColors? = when (this) {
     // Light flip cards with dark digits on a light grey 3D platform (like the original widget).
     ThemePreset.CLASSIC -> PresetColors(0xFFEDEDED.toInt(), 0xFF1A1A1A.toInt(), 0xFFFFFFFF.toInt(), PLATFORM_GREY, 95, 100, BackgroundStyle.SHELF)

@@ -76,6 +76,8 @@ android {
                 it.systemProperty("robolectric.logging.enabled", "false")
                 // ./gradlew testDebugUnitTest -PliveApi  runs the tests against the real Open-Meteo API
                 it.systemProperty("liveApi", project.hasProperty("liveApi").toString())
+                // ./gradlew testDebugUnitTest -Pshowcase  also renders the preview images into build/showcase
+                it.systemProperty("showcase", project.hasProperty("showcase").toString())
             }
         }
     }

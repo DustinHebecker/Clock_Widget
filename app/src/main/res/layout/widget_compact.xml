@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Layout for very flat widgets (e.g. 4x1): cards + weather in one row. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -16,6 +18,8 @@
         android:visibility="gone" />
 
     <LinearLayout
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:id="@+id/clock_content"
         android:baselineAligned="false"
         android:layout_width="match_parent"
@@ -26,6 +30,8 @@
         android:paddingEnd="6dp">
 
         <FrameLayout
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:id="@+id/card_hours"
             android:layout_width="56dp"
             android:layout_height="match_parent"
@@ -57,6 +63,8 @@
         </FrameLayout>
 
         <FrameLayout
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:id="@+id/card_minutes"
             android:layout_width="56dp"
             android:layout_height="match_parent"
@@ -89,6 +97,8 @@
         </FrameLayout>
 
         <LinearLayout
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:id="@+id/weather_block"
             android:layout_width="0dp"
             android:layout_height="match_parent"
@@ -105,6 +115,8 @@
                 android:src="@drawable/wxw_unknown" />
 
             <LinearLayout
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="4dp"

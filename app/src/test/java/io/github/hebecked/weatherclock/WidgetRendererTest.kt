@@ -59,6 +59,11 @@ class WidgetRendererTest {
         SizeF(420f, 160f), // flat 5x2 / landscape -> no forecast row
     )
 
+    private val originalZone: java.util.TimeZone = java.util.TimeZone.getDefault()
+
+    @org.junit.After
+    fun restoreDefaultZone() = java.util.TimeZone.setDefault(originalZone)
+
     private fun inflate(s: WidgetSettings, size: SizeF, st: RenderState = state): View {
         val rv = WidgetRenderer.buildForSize(ctx, s, st, size)
         val parent = FrameLayout(ctx)
@@ -171,46 +176,77 @@ class WidgetRendererTest {
 
     @Test
     fun clockAndWeatherShareTheWidthHalfAndHalf() {
-        for (size in listOf(sizes[0], sizes[1], sizes[2], sizes[4], sizes[6], SizeF(320f, 110f), SizeF(300f, 300f))) {
-            val v = inflate(WidgetSettings(), size)
+        val probe = listOf(sizes[0], sizes[1], sizes[2], sizes[4], sizes[6], SizeF(320f, 110f), SizeF(300f, 300f),
+            SizeF(400f, 100f), SizeF(400f, 110f), SizeF(600f, 140f), SizeF(700f, 150f), SizeF(700f, 500f))
+        for (size in probe) for (withAlarm in listOf(true, false)) for (scale in listOf(0.6f, 1.0f, 1.6f)) {
+            val tag = "size $size alarm $withAlarm scale $scale"
+            val st = state.copy(nextAlarm = if (withAlarm) alarm else null)
+            val s = WidgetSettings(fontScale = scale)
+            val v = inflate(s, size, st)
+            val g = WidgetRenderer.fullGeometry(s, size, withAlarm)
             val icon = v.findViewById<View>(R.id.weather_icon)
             val card = v.findViewById<View>(R.id.card_hours)
             val minutes = v.findViewById<View>(R.id.card_minutes)
             val temp = v.findViewById<View>(R.id.temp_block)
             val topRow = v.findViewById<ViewGroup>(R.id.top_row)
             val stage = v.findViewById<View>(R.id.stage)
-            val mid = leftIn(stage, v) + stage.width / 2f
+            val half = stage.width / 2f
+            val mid = leftIn(stage, v) + half
             // cards: never narrow towers, never flat slabs
             val aspect = card.width.toFloat() / card.height
-            assertTrue("size $size: card aspect $aspect", aspect in 0.95f..1.32f)
+            assertTrue("$tag: card aspect $aspect", aspect in 0.95f..1.52f)
             // the clock fills the left half (no big gap before the middle) ...
-            val cardsLeft = leftIn(card, v)
             val cardsRight = leftIn(minutes, v) + minutes.width
-            assertTrue("size $size: cards stay in the left half ($cardsRight > $mid)", cardsRight <= mid + 1)
-            assertTrue("size $size: cards fill the left half (${cardsRight - cardsLeft} of ${stage.width / 2})",
-                cardsRight - cardsLeft >= stage.width / 2f * 0.80f)
-            // ... and the wide 3:2 scene the right half
-            assertEquals("size $size: wide scene", 1.5f, icon.width.toFloat() / icon.height, 0.05f)
-            assertTrue("size $size: scene in the right half", leftIn(icon, v) >= mid - 1)
-            // (very flat widgets: the height limits the 3:2 scene, the temperature needs room below it)
-            val minFill = if (size.height >= size.width * 0.45f) 0.92f else 0.80f
-            assertTrue("size $size: scene fills the right half (${icon.width} of ${stage.width / 2})",
-                icon.width >= stage.width / 2f * minFill)
-            assertTrue("size $size: scene inside the stage", topIn(icon, v) >= topIn(stage, v) &&
+            val cardsW = cardsRight - leftIn(card, v)
+            assertTrue("$tag: cards stay in the left half ($cardsRight > $mid)", cardsRight <= mid + 1)
+            assertTrue("$tag: cards fill the left half ($cardsW of $half)", cardsW >= half * 0.80f)
+            // ... and the wide 3:2 scene (plus the temperature beside it on flat widgets) the right half
+            assertEquals("$tag: wide scene", 1.5f, icon.width.toFloat() / icon.height, 0.05f)
+            assertTrue("$tag: scene in the right half", leftIn(icon, v) >= mid - 1)
+            val used = icon.width + if (g.beside) temp.width else 0
+            // just below the "beside" threshold the height limits the 3:2 scene (temperature below it)
+            val minFill = if (g.hasForecast || g.beside) 0.90f else 0.84f
+            assertTrue("$tag: right half filled ($used of $half)", used >= half * minFill)
+            assertTrue("$tag: scene inside the stage", topIn(icon, v) >= topIn(stage, v) &&
                 topIn(icon, v) + icon.height <= topIn(stage, v) + stage.height + 1)
-            // temperature below the clouds (precipitation may fall behind it), inside the widget
-            assertTrue("size $size: temp below clouds", topIn(temp, v) >= topIn(icon, v) + icon.height * 0.6f)
-            assertTrue("size $size: temp inside", topIn(temp, v) + temp.height <= v.height)
+            if (g.beside) {
+                assertTrue("$tag: temp right of the scene", leftIn(temp, v) >= leftIn(icon, v) + icon.width - 1)
+            } else {
+                // temperature below the clouds (precipitation may fall behind it)
+                assertTrue("$tag: temp below clouds", topIn(temp, v) >= topIn(icon, v) + icon.height * 0.6f)
+                val alarmView = v.findViewById<View>(R.id.alarm_block)
+                if (alarmView.visibility == View.VISIBLE) {
+                    assertTrue("$tag: alarm below scene", topIn(alarmView, v) >= topIn(icon, v) + icon.height * 0.8f)
+                }
+            }
+            assertTrue("$tag: temp inside", topIn(temp, v) + temp.height <= v.height &&
+                leftIn(temp, v) + temp.width <= v.width)
             // top texts stay in the left half
-            assertTrue("size $size: top row in the left half", leftIn(topRow, v) + topRow.width - topRow.paddingEnd <= mid + 1)
-            // the alarm line sits below the scene (no precipitation over its text)
-            val alarmView = v.findViewById<View>(R.id.alarm_block)
-            if (alarmView.visibility == View.VISIBLE) {
-                assertTrue("size $size: alarm below scene", topIn(alarmView, v) >= topIn(icon, v) + icon.height * 0.8f)
-            }
+            assertTrue("$tag: top row in the left half", leftIn(topRow, v) + topRow.width - topRow.paddingEnd <= mid + 1)
             for (id in intArrayOf(R.id.temperature, R.id.location, R.id.date)) {
-                assertTrue("size $size: $id one line", v.findViewById<TextView>(id).lineCount <= 1)
+                assertTrue("$tag: $id one line", v.findViewById<TextView>(id).lineCount <= 1)
             }
+        }
+    }
+
+    @Test
+    fun textShadowsAreNeverClippedIntoBoxes() {
+        // a parent that clips its children cuts the text halo off at the TextView's bounds,
+        // which shows up as a hard-edged dark box behind the text on light wallpapers
+        for (size in listOf(sizes[0], sizes[3])) {
+            val v = inflate(WidgetSettings(), size)
+            fun check(view: View) {
+                if (view is TextView && view.visibility == View.VISIBLE && view.shadowRadius > 0f) {
+                    var p = view.parent
+                    while (p is ViewGroup) {
+                        assertFalse("${ctx.resources.getResourceEntryName(view.id)}: parent clips children", p.clipChildren)
+                        if (p === v) break
+                        p = p.parent
+                    }
+                }
+                if (view is ViewGroup) for (i in 0 until view.childCount) check(view.getChildAt(i))
+            }
+            check(v)
         }
     }
 
@@ -226,7 +262,7 @@ class WidgetRendererTest {
         val bm = android.graphics.Bitmap.createBitmap(200, 200, android.graphics.Bitmap.Config.ARGB_8888)
         iv.draw(android.graphics.Canvas(bm))
         val top = bm.getPixel(100, 30)
-        assertTrue("upper leaf is lightened", android.graphics.Color.red(top) > 200)
+        assertTrue("upper leaf is lightened", android.graphics.Color.red(top) > 200 && android.graphics.Color.alpha(top) >= 0x20)
         for (y in intArrayOf(30, 80, 130, 180)) {
             val c = bm.getPixel(100, y)
             val darkening = if (android.graphics.Color.red(c) < 128) android.graphics.Color.alpha(c) else 0
@@ -242,6 +278,11 @@ class WidgetRendererTest {
         // light text on a dark tile, dark text on a light tile
         assertTrue(android.graphics.Color.luminance(tileColor(light)) < 0.2f)
         assertTrue(android.graphics.Color.luminance(tileColor(dark)) > 0.6f)
+        // mid-tone text colors keep the better-contrasting (dark) tile
+        for (c in intArrayOf(0xFF2196F3.toInt(), 0xFFFF5722.toInt(), 0xFF4CAF50.toInt(), 0xFF9E9E9E.toInt())) {
+            val g = inflate(WidgetSettings(textColor = c), sizes[0]).findViewById<ViewGroup>(R.id.forecast_container)
+            assertTrue("text ${Integer.toHexString(c)}", android.graphics.Color.luminance(tileColor(g)) < 0.2f)
+        }
         // the tiles are separate: a gap between neighbours
         val a = light.getChildAt(0)
         val b = light.getChildAt(1)
@@ -360,6 +401,8 @@ class WidgetRendererTest {
     /** Transparent renders of several weather situations, for composing showcase images (build/showcase). */
     @Test
     fun renderShowcase() {
+        // writes the README/preview images; only with ./gradlew testDebugUnitTest -Pshowcase
+        org.junit.Assume.assumeTrue(System.getProperty("showcase") == "true")
         java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("Europe/Berlin"))
         val out = File("build/showcase").apply { mkdirs() }
         val date = snap.forecast.daily.first().date
@@ -378,6 +421,8 @@ class WidgetRendererTest {
             "compact_fog" to V(WidgetSettings(), sizes[3], weather(45, 1.0), 8, 15, false),
             "snow_day" to V(WidgetSettings(), sizes[0], weather(73, -3.0), 9, 30, true),
             "flat_clear_day" to V(WidgetSettings(), sizes[6], weather(1, 6.0), 11, 41, false),
+            "wide_rain" to V(WidgetSettings(), SizeF(600f, 140f), snap, 11, 52, true),
+            "low_partly" to V(WidgetSettings(), SizeF(320f, 110f), weather(2, 4.0), 11, 58, false),
             "rain_day" to V(WidgetSettings(), sizes[0], snap, 12, 9, false),
             "partly_day" to V(WidgetSettings(), sizes[0], weather(2, 4.0), 13, 25, false),
             "thunder_dark" to V(dark, sizes[0], weather(95, 14.0), 14, 2, false),
