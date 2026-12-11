@@ -3,7 +3,7 @@
 <!-- 3D platform as ONE body: rounded top face (trapezoid) and front face share their edge, the front
      corners are rounded alike at the top and the bottom. Colored at runtime; light and shade: shelf_shade. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="420dp" android:height="60dp"
+    android:width="140dp" android:height="20dp"
     android:viewportWidth="420" android:viewportHeight="60">
     <path android:fillColor="#FFFFFFFF"
         android:pathData="M28.13,0 L391.87,0 A7,7 0 0,1 397.76,3.22 L418.89,36.22 A7,7 0 0,1 420,40 L420,53 A7,7 0 0,1 413,60 L7,60 A7,7 0 0,1 0,53 L0,40 A7,7 0 0,1 1.11,36.22 L22.24,3.22 A7,7 0 0,1 28.13,0 Z" />

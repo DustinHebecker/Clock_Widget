@@ -127,7 +127,7 @@ object WidgetRenderer {
         val colors = resolveColors(ctx, s)
         val f = s.fontScale
         val dip = TypedValue.COMPLEX_UNIT_DIP
-        val g = fullGeometry(s, size, st.nextAlarm != null && s.showAlarm)
+        val g = fullGeometry(s, size)
 
         // --- stage: text rows + cards (left half), platform behind everything
         rv.setViewLayoutHeight(R.id.stage, g.stageH, dip)
@@ -152,6 +152,15 @@ object WidgetRenderer {
         val moonSize = (g.cardH * 0.17f).coerceIn(8f, 22f)
         rv.setViewLayoutWidth(R.id.moon, moonSize, dip)
         rv.setViewLayoutHeight(R.id.moon, moonSize, dip)
+        // next alarm in the lower part of the minute card, as small as the moon, never wider than the card
+        // ("Sa. 06:30" ~ 4.5 em plus icon; "Sat 6:30 AM" ~ 5.5 em)
+        val alarmSize = min((g.cardH * 0.12f * f).coerceIn(7f, 14f), (g.cardW - 10f) / if (s.use24h) 5.6f else 6.8f)
+            .coerceAtLeast(6f)
+        rv.setTextViewTextSize(R.id.alarm_text, dip, alarmSize)
+        rv.setViewLayoutWidth(R.id.alarm_icon, alarmSize, dip)
+        rv.setViewLayoutHeight(R.id.alarm_icon, alarmSize, dip)
+        rv.setViewLayoutMargin(R.id.alarm_block, RemoteViews.MARGIN_END, (g.cardW * 0.06f).coerceIn(3f, 6f), dip)
+        rv.setViewLayoutMargin(R.id.alarm_block, RemoteViews.MARGIN_BOTTOM, (g.cardH * 0.04f).coerceIn(2f, 5f), dip)
 
         // --- weather scene (right half) and temperature block below its clouds
         rv.setViewLayoutWidth(R.id.weather_icon, g.sceneW, dip)
@@ -163,9 +172,6 @@ object WidgetRenderer {
         // sizes below already include the font scale and are limited by the available space
         rv.setTextViewTextSize(R.id.temperature, dip, g.tempSize)
         rv.setTextViewTextSize(R.id.high_low, dip, g.hiLoSize)
-        rv.setTextViewTextSize(R.id.alarm_text, dip, g.smallSize)
-        rv.setViewLayoutWidth(R.id.alarm_icon, g.smallSize, dip)
-        rv.setViewLayoutHeight(R.id.alarm_icon, g.smallSize, dip)
 
         // font scale first, then the hard limit: location + condition + date (~3.1 line heights)
         // must always fit into the top rows, otherwise the date gets cut off at large scales
@@ -212,11 +218,11 @@ object WidgetRenderer {
         val sceneW: Float, val sceneH: Float, val sceneTop: Float, val sceneEnd: Float,
         /** Flat widgets: temperature to the right of the scene instead of below its clouds. */
         val beside: Boolean, val tempW: Float,
-        val tempSize: Float, val hiLoSize: Float, val smallSize: Float, val tempBottom: Float,
+        val tempSize: Float, val hiLoSize: Float, val tempBottom: Float,
         val cornerW: Float, val shelfH: Float,
     )
 
-    internal fun fullGeometry(s: WidgetSettings, size: SizeF, alarmShown: Boolean): FullGeometry {
+    internal fun fullGeometry(s: WidgetSettings, size: SizeF): FullGeometry {
         // inner area (root padding 4dp, column padding 6dp horizontally / 2dp top)
         val iw = size.width - 8f - 12f
         val ih = size.height - 8f - 2f
@@ -251,10 +257,8 @@ object WidgetRenderer {
         // --- right half: wide 3:2 scene over the whole half; its lowest ~20 % (precipitation)
         // reaches onto the platform behind the temperature
         val f = s.fontScale
-        val smallSize = (cardH * 0.16f * f).coerceIn(8f, min(16f, max(8f, padBottom * 0.75f)))
-        val alarmH = smallSize * 1.3f
-        val tempBottom = if (alarmShown) max(0f, (padBottom - alarmH) / 2f) else padBottom * 0.25f
-        val below = tempBottom + (if (alarmShown) alarmH else 0f)
+        val tempBottom = padBottom * 0.25f
+        val below = tempBottom
         val minTemp = max(14f, cardH * 0.32f)
         val cardTop = stageH - padBottom - cardH
         val sceneH: Float
@@ -285,7 +289,7 @@ object WidgetRenderer {
         val shelfH = cardH * 0.58f + padBottom
         return FullGeometry(
             iw, hasForecast, bottomH, stageH, topH, clockH, padStart, padBottom, cardW, cardH, gap, halfW, rightW,
-            sceneW, sceneH, sceneTop, sceneEnd, beside, tempW, tempSize, hiLoSize, smallSize, tempBottom, cornerW, shelfH,
+            sceneW, sceneH, sceneTop, sceneEnd, beside, tempW, tempSize, hiLoSize, tempBottom, cornerW, shelfH,
         )
     }
 
@@ -371,11 +375,13 @@ object WidgetRenderer {
             rv.setInt(R.id.shelf_base, "setImageAlpha", c.bgAlpha)
             rv.setInt(R.id.shelf_shade, "setImageAlpha", c.bgAlpha)
             for (id in intArrayOf(R.id.location, R.id.condition, R.id.week_badge, R.id.battery_badge,
-                R.id.zone_badge, R.id.high_low, R.id.alarm_text)) {
+                R.id.zone_badge, R.id.high_low)) {
                 rv.setTextColor(id, c.text)
             }
+            // labels on the cards (AM/PM, next alarm) use the digit color
             rv.setTextColor(R.id.ampm, c.digit)
-            rv.setInt(R.id.alarm_icon, "setColorFilter", c.text)
+            rv.setTextColor(R.id.alarm_text, c.digit)
+            rv.setInt(R.id.alarm_icon, "setColorFilter", c.digit)
         }
     }
 
@@ -458,7 +464,7 @@ object WidgetRenderer {
         } else rv.setViewVisibility(R.id.zone_badge, View.GONE)
         if (s.showDate || s.showWeekNumber || s.showBattery || zoneDiffers) rv.setViewVisibility(R.id.date_block, View.VISIBLE)
 
-        // next alarm on the platform
+        // next alarm on the minute card
         val alarm = st.nextAlarm
         if (s.showAlarm && alarm != null) {
             val t = Instant.ofEpochMilli(alarm.triggerTime).atZone(st.zone)

@@ -182,12 +182,13 @@ class WidgetRendererTest {
         val probe = listOf(sizes[0], sizes[1], sizes[2], sizes[4], sizes[6], SizeF(320f, 110f), SizeF(300f, 300f),
             SizeF(400f, 100f), SizeF(400f, 110f), SizeF(500f, 110f), SizeF(600f, 140f), SizeF(700f, 150f), SizeF(700f, 500f),
             SizeF(320f, 100f), SizeF(360f, 110f))
-        for (size in probe) for (withAlarm in listOf(true, false)) for (scale in listOf(0.6f, 1.0f, 1.6f)) {
-            val tag = "size $size alarm $withAlarm scale $scale"
-            val st = state.copy(nextAlarm = if (withAlarm) alarm else null)
-            val s = WidgetSettings(fontScale = scale)
+        // alarm: none / 24 h / 12 h (longest label on the minute card)
+        for (size in probe) for (alarmMode in listOf("none", "24h", "12h")) for (scale in listOf(0.6f, 1.0f, 1.6f)) {
+            val tag = "size $size alarm $alarmMode scale $scale"
+            val st = state.copy(nextAlarm = if (alarmMode != "none") alarm else null)
+            val s = WidgetSettings(fontScale = scale, use24h = alarmMode != "12h")
             val v = inflate(s, size, st)
-            val g = WidgetRenderer.fullGeometry(s, size, withAlarm)
+            val g = WidgetRenderer.fullGeometry(s, size)
             val icon = v.findViewById<View>(R.id.weather_icon)
             val card = v.findViewById<View>(R.id.card_hours)
             val minutes = v.findViewById<View>(R.id.card_minutes)
@@ -218,10 +219,14 @@ class WidgetRendererTest {
             } else {
                 // temperature below the clouds (precipitation may fall behind it)
                 assertTrue("$tag: temp below clouds", topIn(temp, v) >= topIn(icon, v) + icon.height * 0.6f)
-                val alarmView = v.findViewById<View>(R.id.alarm_block)
-                if (alarmView.visibility == View.VISIBLE) {
-                    assertTrue("$tag: alarm below scene", topIn(alarmView, v) >= topIn(icon, v) + icon.height * 0.8f)
-                }
+            }
+            // next alarm in the lower part of the minute card, completely on the card
+            val alarmView = v.findViewById<View>(R.id.alarm_block)
+            if (alarmView.visibility == View.VISIBLE) {
+                assertTrue("$tag: alarm on the minute card", leftIn(alarmView, v) >= leftIn(minutes, v) &&
+                    leftIn(alarmView, v) + alarmView.width <= leftIn(minutes, v) + minutes.width &&
+                    topIn(alarmView, v) >= topIn(minutes, v) + minutes.height * 0.6f &&
+                    topIn(alarmView, v) + alarmView.height <= topIn(minutes, v) + minutes.height)
             }
             assertTrue("$tag: temp inside", topIn(temp, v) + temp.height <= v.height &&
                 leftIn(temp, v) + temp.width <= v.width)
@@ -243,8 +248,9 @@ class WidgetRendererTest {
         )))
         val probe = listOf(sizes[0], sizes[2], sizes[6], SizeF(310f, 100f), SizeF(330f, 105f), SizeF(360f, 110f),
             SizeF(400f, 100f), SizeF(420f, 120f), SizeF(500f, 110f), SizeF(600f, 140f), SizeF(700f, 150f))
-        for (size in probe) for (scale in listOf(1.0f, 1.6f)) for (withAlarm in listOf(true, false)) {
-            val v = inflate(WidgetSettings(fontScale = scale), size, frost.copy(nextAlarm = if (withAlarm) alarm else null))
+        for (size in probe) for (scale in listOf(1.0f, 1.6f)) for (withAlarm in listOf(true, false)) for (h24 in listOf(true, false)) {
+            if (!withAlarm && !h24) continue
+            val v = inflate(WidgetSettings(fontScale = scale, use24h = h24), size, frost.copy(nextAlarm = if (withAlarm) alarm else null))
             for (id in intArrayOf(R.id.temperature, R.id.high_low, R.id.alarm_text)) {
                 val tv = v.findViewById<TextView>(id) ?: continue
                 if (!tv.isShown || tv.text.isNullOrEmpty()) continue
@@ -252,7 +258,7 @@ class WidgetRendererTest {
                 val w = tv.width
                 val h = tv.height
                 tv.measure(natural, natural)
-                val label = "size $size scale $scale alarm $withAlarm id ${ctx.resources.getResourceEntryName(id)} '${tv.text}'"
+                val label = "size $size scale $scale alarm $withAlarm 24h $h24 id ${ctx.resources.getResourceEntryName(id)} '${tv.text}'"
                 assertTrue("$label: width $w < natural ${tv.measuredWidth}", w >= tv.measuredWidth - 1)
                 assertTrue("$label: height $h < natural ${tv.measuredHeight}", h >= tv.measuredHeight - 1)
             }
@@ -272,15 +278,13 @@ class WidgetRendererTest {
             assertEquals(today.plusDays(i + 1L).toEpochDay(),
                 started.getLongExtra(io.github.hebecked.weatherclock.ui.WeatherDetailActivity.EXTRA_DAY, -1))
         }
-        // a forecast day can also be linked to an app
-        val app = android.content.ComponentName("com.example.weather", "com.example.weather.Main")
+        // a forecast day can also get another widget function
         val linked = WidgetSettings(actions = WidgetSettings.DEFAULT_ACTIONS +
             (io.github.hebecked.weatherclock.data.ClickArea.DAY_1 to io.github.hebecked.weatherclock.data.ClickAction(
                 io.github.hebecked.weatherclock.data.ActionType.SETTINGS)))
         inflate(linked, sizes[0]).findViewById<ViewGroup>(R.id.forecast_container).getChildAt(0).performClick()
         val started = org.robolectric.Shadows.shadowOf(ctx as android.app.Application).nextStartedActivity
         assertEquals(io.github.hebecked.weatherclock.ui.SettingsActivity::class.java.name, started.component?.className)
-        assertNotNull(app)
     }
 
     @Test

@@ -165,9 +165,14 @@ class SettingsStore(context: Context) {
         // Before 1.3 date and location were separate areas and the forecast row was one area:
         // their choices carry over to the merged header and to every forecast day.
         fun stored(key: String) = prefs.getString("action_$key", null)
+        // 1.2 saved every area, so prefer whichever of date/location the user actually changed
+        // (their old defaults were Calendar and Refresh weather)
+        fun changed(key: String, oldDefault: ActionType) = stored(key)?.takeIf { it != oldDefault.name }
+        val oldHeader = changed("date", ActionType.CALENDAR) ?: changed("location", ActionType.REFRESH_WEATHER)
+            ?: stored("date")
         val actions = ClickArea.entries.associateWith { area ->
             val raw = stored(area.key) ?: when {
-                area == ClickArea.HEADER -> stored("date") ?: stored("location")
+                area == ClickArea.HEADER -> oldHeader
                 area.isForecastDay -> stored("forecast")
                 else -> null
             }

@@ -245,6 +245,35 @@
                             android:layout_height="match_parent"
                             android:format12Hour="mm"
                             android:format24Hour="mm" />
+
+                        <!-- next alarm in the lower part of the minute card (mirrors the moon on the hour card) -->
+                        <LinearLayout
+                            android:id="@+id/alarm_block"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="bottom|end"
+                            android:layout_marginEnd="5dp"
+                            android:layout_marginBottom="3dp"
+                            android:gravity="center_vertical"
+                            tools:ignore="UseCompoundDrawables"
+                            android:orientation="horizontal"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/alarm_icon"
+                                android:layout_width="10dp"
+                                android:layout_height="10dp"
+                                android:layout_marginEnd="2dp"
+                                android:importantForAccessibility="no"
+                                android:src="@drawable/ic_alarm" />
+
+                            <TextView
+                                android:id="@+id/alarm_text"
+                                style="@style/WidgetCardLabel"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:maxLines="1" />
+                        </LinearLayout>
                     </FrameLayout>
                 </LinearLayout>
             </LinearLayout>
@@ -259,7 +288,7 @@
                 android:scaleType="fitCenter"
                 android:src="@drawable/wxw_unknown" />
 
-            <!-- temperature and max/min below the clouds; next alarm on the platform edge -->
+            <!-- temperature and max/min below the clouds -->
             <LinearLayout
                 android:clipChildren="false"
                 android:clipToPadding="false"
@@ -267,67 +296,28 @@
                 android:layout_width="120dp"
                 android:layout_height="wrap_content"
                 android:layout_gravity="bottom|end"
-                android:gravity="center_horizontal"
-                android:orientation="vertical">
+                android:baselineAligned="false"
+                android:gravity="center"
+                android:orientation="horizontal">
 
-
-
-                <LinearLayout
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
+                <TextView
+                    android:id="@+id/temperature"
+                    style="@style/WidgetTemp"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:baselineAligned="false"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:includeFontPadding="false"
+                    android:maxLines="1"
+                    android:text="@string/temp_placeholder" />
 
-                    <TextView
-                        android:id="@+id/temperature"
-                        style="@style/WidgetTemp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:includeFontPadding="false"
-                        android:maxLines="1"
-                        android:text="@string/temp_placeholder" />
-
-                    <TextView
-                        android:id="@+id/high_low"
-                        style="@style/WidgetText.Bold"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:includeFontPadding="false"
-                        android:gravity="end"
-                        android:maxLines="2" />
-                </LinearLayout>
-
-                <!-- next alarm on the front edge of the platform -->
-                <LinearLayout
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:id="@+id/alarm_block"
+                <TextView
+                    android:id="@+id/high_low"
+                    style="@style/WidgetText.Bold"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    tools:ignore="UseCompoundDrawables"
-                    android:orientation="horizontal"
-                    android:visibility="gone">
-
-                    <ImageView
-                        android:id="@+id/alarm_icon"
-                        android:layout_width="11dp"
-                        android:layout_height="11dp"
-                        android:layout_marginEnd="3dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_alarm" />
-
-                    <TextView
-                        android:id="@+id/alarm_text"
-                        style="@style/WidgetText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:maxLines="1" />
-                </LinearLayout>
+                    android:layout_marginStart="4dp"
+                    android:includeFontPadding="false"
+                    android:gravity="end"
+                    android:maxLines="2" />
             </LinearLayout>
 
             <!-- invisible corner tap areas at both ends of the platform's front edge -->

@@ -54,6 +54,21 @@ class SettingsStoreTest {
     }
 
     @Test
+    fun changedLocationWinsOverUntouchedDate() {
+        // 1.2 stored every area: date untouched (Calendar), location linked to an app
+        val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()
+        ctx.getSharedPreferences(SettingsStore.PREFS, android.content.Context.MODE_PRIVATE).edit()
+            .putString("action_date", "CALENDAR")
+            .putString("action_location", "APP|com.example.maps/.Main")
+            .commit()
+        assertEquals(ComponentName("com.example.maps", "com.example.maps.Main"), store.load().action(ClickArea.HEADER).component)
+        // both untouched: the header keeps the old date action
+        ctx.getSharedPreferences(SettingsStore.PREFS, android.content.Context.MODE_PRIVATE).edit()
+            .clear().putString("action_date", "CALENDAR").putString("action_location", "REFRESH_WEATHER").commit()
+        assertEquals(ActionType.CALENDAR, store.load().action(ClickArea.HEADER).type)
+    }
+
+    @Test
     fun roundTrip() {
         val app = ComponentName("com.example.music", "com.example.music.MainActivity")
         val s = WidgetSettings(
