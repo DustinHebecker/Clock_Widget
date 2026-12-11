@@ -136,18 +136,21 @@ class SettingsActivity : ComponentActivity() {
     private fun applySettings(old: WidgetSettings, new: WidgetSettings) {
         store.save(new)
         WidgetUpdater.updateAll(this)
-        if (old.updateIntervalMin != new.updateIntervalMin) WeatherScheduler.schedulePeriodic(this, force = true)
+        if (old.updateIntervalMin != new.updateIntervalMin && hasWidgets()) WeatherScheduler.schedulePeriodic(this, force = true)
         val weatherChanged = old.locationMode != new.locationMode || old.manualLat != new.manualLat ||
             old.manualLon != new.manualLon || old.tempUnit != new.tempUnit || old.windUnit != new.windUnit
         if (weatherChanged) refreshWeather()
     }
+
+    private fun hasWidgets() = WidgetUpdater.widgetIds(this).isNotEmpty()
 
     private fun refreshWeather() {
         RefreshState.running.value = true
         lifecycleScope.launch {
             val result = WeatherRepository(this@SettingsActivity).refresh(interactive = true)
             WidgetUpdater.updateAll(this@SettingsActivity)
-            WeatherScheduler.schedulePeriodic(this@SettingsActivity)
+            // the periodic job only exists while a widget is placed (battery / data)
+            if (hasWidgets()) WeatherScheduler.schedulePeriodic(this@SettingsActivity)
             RefreshState.running.value = false
             RefreshState.lastResult.value = result
             RefreshState.version.intValue++

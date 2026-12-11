@@ -17,6 +17,11 @@ class WeatherJobService : JobService() {
     private val running = mutableMapOf<Int, Job>()
 
     override fun onStartJob(params: JobParameters): Boolean {
+        if (WidgetUpdater.widgetIds(applicationContext).isEmpty()) {
+            // No widget placed (any more): stop the persisted schedule instead of fetching for nobody.
+            WeatherScheduler.cancelAll(applicationContext)
+            return false
+        }
         running[params.jobId] = scope.launch {
             val result = WeatherRepository(applicationContext).refresh(interactive = false)
             WidgetUpdater.updateAll(applicationContext)

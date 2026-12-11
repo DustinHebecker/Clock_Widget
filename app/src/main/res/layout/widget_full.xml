@@ -239,9 +239,9 @@
                 android:layout_gravity="top|end"
                 android:contentDescription="@string/weather_details"
                 android:scaleType="fitCenter"
-                android:src="@drawable/wx_unknown" />
+                android:src="@drawable/wxw_unknown" />
 
-            <!-- next alarm, temperature and max/min below the icon, standing on the platform -->
+            <!-- temperature and max/min below the clouds; next alarm on the platform edge -->
             <LinearLayout
                 android:id="@+id/temp_block"
                 android:layout_width="120dp"
@@ -250,30 +250,7 @@
                 android:gravity="center_horizontal"
                 android:orientation="vertical">
 
-                <LinearLayout
-                    android:id="@+id/alarm_block"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    tools:ignore="UseCompoundDrawables"
-                    android:orientation="horizontal"
-                    android:visibility="gone">
 
-                    <ImageView
-                        android:id="@+id/alarm_icon"
-                        android:layout_width="11dp"
-                        android:layout_height="11dp"
-                        android:layout_marginEnd="3dp"
-                        android:importantForAccessibility="no"
-                        android:src="@drawable/ic_alarm" />
-
-                    <TextView
-                        android:id="@+id/alarm_text"
-                        style="@style/WidgetText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:maxLines="1" />
-                </LinearLayout>
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -300,6 +277,32 @@
                         android:includeFontPadding="false"
                         android:gravity="end"
                         android:maxLines="2" />
+                </LinearLayout>
+
+                <!-- next alarm on the front edge of the platform -->
+                <LinearLayout
+                    android:id="@+id/alarm_block"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    tools:ignore="UseCompoundDrawables"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <ImageView
+                        android:id="@+id/alarm_icon"
+                        android:layout_width="11dp"
+                        android:layout_height="11dp"
+                        android:layout_marginEnd="3dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_alarm" />
+
+                    <TextView
+                        android:id="@+id/alarm_text"
+                        style="@style/WidgetText"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:maxLines="1" />
                 </LinearLayout>
             </LinearLayout>
 

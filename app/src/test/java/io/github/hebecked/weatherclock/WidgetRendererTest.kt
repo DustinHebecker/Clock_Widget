@@ -180,15 +180,25 @@ class WidgetRendererTest {
             // square cards; icon larger than a card (original: ~1.3x)
             assertEquals("size $size: square cards", card.width.toFloat(), card.height.toFloat(), card.height * 0.05f)
             val ratio = icon.height.toFloat() / card.height
-            assertTrue("size $size: icon/card height ratio $ratio", ratio in 1.0f..1.4f)
+            assertTrue("size $size: icon/card height ratio $ratio", ratio in 1.0f..1.55f)
             // icon top right: right of the cards, reaching above them
             assertTrue("size $size: icon right of cards", leftIn(icon, v) >= leftIn(minutes, v) + minutes.width)
             assertTrue("size $size: icon pops above cards", topIn(icon, v) < topIn(card, v))
-            // temperature below the icon, inside the widget
-            assertTrue("size $size: temp below icon", topIn(temp, v) >= topIn(icon, v) + icon.height * 0.85f)
+            // wide 3:2 scene that fills most of the space right of the cards
+            assertEquals("size $size: wide scene", 1.5f, icon.width.toFloat() / icon.height, 0.05f)
+            val rightSpace = v.width - (leftIn(minutes, v) + minutes.width)
+            assertTrue("size $size: scene fills right area ${icon.width}/$rightSpace", icon.width >= rightSpace * 0.6f)
+            // temperature below the clouds (precipitation may fall behind it), inside the widget
+            assertTrue("size $size: temp below clouds", topIn(temp, v) >= topIn(icon, v) + icon.height * 0.6f)
             assertTrue("size $size: temp inside", topIn(temp, v) + temp.height <= v.height)
             // top texts end before the icon
-            assertTrue("size $size: top row clear of icon", leftIn(topRow, v) + topRow.width - topRow.paddingEnd <= leftIn(icon, v))
+            // (may reach a few percent into the scene's transparent left margin)
+            assertTrue("size $size: top row clear of icon", leftIn(topRow, v) + topRow.width - topRow.paddingEnd <= leftIn(icon, v) + icon.width * 0.08f)
+            // the alarm line sits below the scene (no precipitation over its text)
+            val alarmView = v.findViewById<View>(R.id.alarm_block)
+            if (alarmView.visibility == View.VISIBLE) {
+                assertTrue("size $size: alarm below scene", topIn(alarmView, v) >= topIn(icon, v) + icon.height - 1)
+            }
             for (id in intArrayOf(R.id.temperature, R.id.location, R.id.date)) {
                 assertTrue("size $size: $id one line", v.findViewById<TextView>(id).lineCount <= 1)
             }
@@ -209,10 +219,16 @@ class WidgetRendererTest {
 
     @Test
     fun nightShowsMoonIcon() {
-        val v = inflate(WidgetSettings(), sizes[0])
-        val icon = v.findViewById<android.widget.ImageView>(R.id.weather_icon)
-        assertNotNull(icon.drawable)
-        assertFalse(snap.isDaylight(evening))
+        // clear sky all day: sun at noon, moon after sunset
+        val clear = snap.copy(forecast = snap.forecast.copy(
+            current = snap.forecast.current.copy(weatherCode = 0),
+            hourly = snap.forecast.hourly.map { it.copy(weatherCode = 0) },
+        ))
+        val noon = TestData.at(clear, clear.forecast.daily.first().date.atTime(12, 0))
+        assertEquals(R.drawable.wxw_clear_day, WidgetRenderer.weatherPicture(clear, noon))
+        assertEquals(R.drawable.wxw_clear_night, WidgetRenderer.weatherPicture(clear, evening))
+        val v = inflate(WidgetSettings(), sizes[0], state.copy(snapshot = clear))
+        assertNotNull(v.findViewById<android.widget.ImageView>(R.id.weather_icon).drawable)
     }
 
     @Test

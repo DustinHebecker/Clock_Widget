@@ -88,6 +88,8 @@ object WidgetUpdater {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
 
+    private const val REDRAW_WINDOW_MS = 10 * 60_000L
+
     fun nextRedraw(snapshot: WeatherSnapshot?, now: Instant, zone: ZoneId = ZoneId.systemDefault()): Instant {
         val midnight = now.atZone(zone).toLocalDate().plusDays(1).atStartOfDay(zone).toInstant().plusSeconds(5)
         val sun = snapshot?.nextSunEvent(now)?.plusSeconds(30)
@@ -96,8 +98,10 @@ object WidgetUpdater {
 
     private fun scheduleRedrawAlarm(context: Context, snapshot: WeatherSnapshot?, now: Instant) {
         val am = context.getSystemService(AlarmManager::class.java) ?: return
-        // RTC (not RTC_WAKEUP): never wakes the device; it fires with the next wake-up instead.
-        am.set(AlarmManager.RTC, nextRedraw(snapshot, now).toEpochMilli(), redrawIntent(context))
+        // RTC (not RTC_WAKEUP): never wakes the device. A 10-minute window keeps the sun/moon switch
+        // and the date change close to the real time (plain set() may be deferred by up to an hour)
+        // without needing the exact-alarm permission.
+        am.setWindow(AlarmManager.RTC, nextRedraw(snapshot, now).toEpochMilli(), REDRAW_WINDOW_MS, redrawIntent(context))
     }
 
     private fun cancelRedrawAlarm(context: Context) {

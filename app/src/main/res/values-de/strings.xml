@@ -80,7 +80,6 @@
     <string name="section_clicks">Klickbereiche</string>
     <string name="clicks_summary">Verknüpfe jeden Bereich mit einer beliebigen installierten App (App-Symbol rechts) oder einer eingebauten Funktion. Die unteren Ecken sind unsichtbare Klickflächen an beiden Enden der Plattform.</string>
     <string name="pick_app">App wählen</string>
-    <string name="builtin_functions">Eingebaute Funktionen</string>
     <string name="area_hours">Stunden</string>
     <string name="area_minutes">Minuten</string>
     <string name="area_date">Datum</string>

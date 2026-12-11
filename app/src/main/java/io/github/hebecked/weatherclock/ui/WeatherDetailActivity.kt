@@ -169,7 +169,7 @@ private fun CurrentCard(snap: WeatherSnapshot, now: Instant) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Image(painterResource(WeatherCodes.icon(code, snap.isDaylight(now))), null, Modifier.size(96.dp))
+                Image(painterResource(WeatherCodes.wideIcon(code, snap.isDaylight(now))), null, Modifier.size(width = 132.dp, height = 88.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(Format.temp(temp), fontSize = 56.sp, fontWeight = FontWeight.Bold)

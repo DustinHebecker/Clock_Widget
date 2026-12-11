@@ -85,7 +85,6 @@
     <string name="section_clicks">Tap areas</string>
     <string name="clicks_summary">Link every area to any installed app (app symbol on the right) or to a built-in function. The bottom corners are invisible tap areas at both ends of the platform.</string>
     <string name="pick_app">Choose app</string>
-    <string name="builtin_functions">Built-in functions</string>
     <string name="area_hours">Hours</string>
     <string name="area_minutes">Minutes</string>
     <string name="area_date">Date</string>

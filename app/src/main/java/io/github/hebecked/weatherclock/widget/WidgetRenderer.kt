@@ -60,6 +60,8 @@ object WidgetRenderer {
     /** Default size (dp) used when the launcher reports none (roughly a 4x2 widget). */
     val DEFAULT_SIZE = SizeF(320f, 180f)
     const val COMPACT_MAX_HEIGHT = 100f
+    /** Aspect ratio (width : height) of the wide weather scenes (wxw_*). */
+    const val WIDE_ASPECT = 1.5f
     const val FORECAST_MIN_HEIGHT = 140f
     const val FORECAST_MIN_ASPECT = 0.45f
 
@@ -118,7 +120,7 @@ object WidgetRenderer {
         rv.setViewLayoutHeight(R.id.clock_content, g.clockH, dip)
         rv.setViewPadding(R.id.clock_content, dp(ctx, g.padStart), 0, 0, dp(ctx, g.padBottom))
         // the top texts end where the weather icon begins
-        rv.setViewPadding(R.id.top_row, 0, 0, dp(ctx, g.iconEnd + g.iconSize + 2f), dp(ctx, 2f))
+        rv.setViewPadding(R.id.top_row, 0, 0, dp(ctx, g.iconEnd + g.iconW * 0.94f), dp(ctx, 2f))
         val shelfH = g.cardH * 0.55f + g.padBottom
         rv.setViewLayoutHeight(R.id.shelf_base, shelfH, dip)
         rv.setViewLayoutHeight(R.id.shelf_shade, shelfH, dip)
@@ -135,7 +137,7 @@ object WidgetRenderer {
         rv.setViewLayoutHeight(R.id.moon, moonSize, dip)
 
         // --- weather icon (top right) and temperature block below it
-        rv.setViewLayoutWidth(R.id.weather_icon, g.iconSize, dip)
+        rv.setViewLayoutWidth(R.id.weather_icon, g.iconW, dip)
         rv.setViewLayoutHeight(R.id.weather_icon, g.iconSize, dip)
         rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_TOP, g.iconTop, dip)
         rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_END, g.iconEnd, dip)
@@ -183,7 +185,7 @@ object WidgetRenderer {
         val iw: Float, val hasForecast: Boolean, val bottomH: Float, val stageH: Float,
         val topH: Float, val clockH: Float, val padStart: Float, val padBottom: Float,
         val cardW: Float, val cardH: Float, val gap: Float, val rightW: Float,
-        val iconSize: Float, val iconTop: Float, val iconEnd: Float,
+        val iconSize: Float, val iconW: Float, val iconTop: Float, val iconEnd: Float,
         val tempSize: Float, val hiLoSize: Float, val smallSize: Float, val tempBottom: Float,
         val cornerW: Float,
     )
@@ -218,21 +220,24 @@ object WidgetRenderer {
         val gap = max(3f, cardH * 0.05f)
         val cardW = cardH
         val rightW = iw - padStart - 2 * cardW - gap
-        // weather icon: ~1.3x card height, from the top edge down into the card row
-        val iconBottom = topH + cardH * 0.4f
-        val iconSize = minOf(cardH * 1.35f, iconBottom, rightW * 0.8f)
-        val iconTop = iconBottom - iconSize
-        val iconEnd = max(0f, (rightW - iconSize) / 2f)
-        // temperature block: between icon and platform front edge (may reach into the edge)
-        val tempBottom = padBottom * 0.25f
-        val smallSize = (cardH * 0.16f).coerceIn(8f, 16f)
-        val avail = clockH - cardH * 0.4f - tempBottom - (if (alarmShown) smallSize * 1.35f else 0f)
-        val tempSize = minOf(cardH * 0.62f, avail / 1.2f, rightW / 3.4f).coerceAtLeast(10f)
+        // weather picture: wide 3:2 scene (up to 1.5x card height) filling the space right of the
+        // cards; its lower part (precipitation) falls onto the platform behind the temperature
+        val iconSize = minOf(cardH * 1.5f, topH + cardH * 0.75f, rightW * 0.95f / WIDE_ASPECT)
+        val iconW = iconSize * WIDE_ASPECT
+        val iconTop = max(0f, topH + cardH * 0.75f - iconSize)
+        val iconEnd = max(0f, (rightW - iconW) / 2f)
+        // temperature block: below the clouds (~70 % of the scene); the next alarm (if shown) sits
+        // below it on the platform's front edge, clear of the falling precipitation
+        val smallSize = (cardH * 0.16f).coerceIn(8f, min(16f, max(8f, padBottom * 0.75f)))
+        val alarmH = smallSize * 1.3f
+        val tempBottom = if (alarmShown) max(0f, (padBottom - alarmH) / 2f) else padBottom * 0.25f
+        val avail = stageH - tempBottom - (iconTop + iconSize * 0.7f) - (if (alarmShown) alarmH else 0f)
+        val tempSize = minOf(cardH * 0.75f, avail / 1.2f, rightW / 3.4f).coerceAtLeast(10f)
         val hiLoSize = (tempSize * 0.33f).coerceIn(8f, 18f)
         val cornerW = max(iw * 0.18f, 36f)
         return FullGeometry(
             iw, hasForecast, bottomH, stageH, topH, clockH, padStart, padBottom, cardW, cardH, gap, rightW,
-            iconSize, iconTop, iconEnd, tempSize, hiLoSize, smallSize, tempBottom, cornerW,
+            iconSize, iconW, iconTop, iconEnd, tempSize, hiLoSize, smallSize, tempBottom, cornerW,
         )
     }
 
@@ -254,8 +259,8 @@ object WidgetRenderer {
         rv.setTextViewTextSize(R.id.clock_hours, TypedValue.COMPLEX_UNIT_DIP, digit)
         rv.setTextViewTextSize(R.id.clock_minutes, TypedValue.COMPLEX_UNIT_DIP, digit)
         val weatherW = iw - 2 * cardW - gap
-        val icon = min(ih * 0.95f, weatherW * 0.45f)
-        rv.setViewLayoutWidth(R.id.weather_icon, icon, TypedValue.COMPLEX_UNIT_DIP)
+        val icon = min(ih * 0.95f, weatherW * 0.55f / WIDE_ASPECT)
+        rv.setViewLayoutWidth(R.id.weather_icon, icon * WIDE_ASPECT, TypedValue.COMPLEX_UNIT_DIP)
         rv.setViewLayoutHeight(R.id.weather_icon, icon, TypedValue.COMPLEX_UNIT_DIP)
         val temp = min(ih * 0.40f, (weatherW - icon) * 0.4f).coerceAtLeast(10f) * f
         rv.setTextViewTextSize(R.id.temperature, TypedValue.COMPLEX_UNIT_DIP, temp)
@@ -412,14 +417,13 @@ object WidgetRenderer {
     private fun applyWeather(ctx: Context, rv: RemoteViews, s: WidgetSettings, st: RenderState, full: Boolean) {
         val snap = st.snapshot
         if (snap == null) {
-            rv.setImageViewResource(R.id.weather_icon, R.drawable.wx_unknown)
+            rv.setImageViewResource(R.id.weather_icon, R.drawable.wxw_unknown)
             rv.setTextViewText(R.id.temperature, ctx.getString(R.string.temp_placeholder))
             if (full) rv.setViewVisibility(R.id.high_low, View.GONE)
             return
         }
         val (temp, code) = snap.conditionsAt(st.now)
-        val day = snap.isDaylight(st.now)
-        rv.setImageViewResource(R.id.weather_icon, WeatherCodes.icon(code, day))
+        rv.setImageViewResource(R.id.weather_icon, weatherPicture(snap, st.now))
         rv.setContentDescription(R.id.weather_icon, ctx.getString(WeatherCodes.description(code)))
         rv.setTextViewText(R.id.temperature, formatTemp(temp))
         if (full) {
@@ -429,7 +433,8 @@ object WidgetRenderer {
                 rv.setViewVisibility(R.id.high_low, View.VISIBLE)
             } else rv.setViewVisibility(R.id.high_low, View.GONE)
         }
-        rv.setFloat(R.id.weather_icon, "setAlpha", if (isStale(s, snap, st.now)) 0.6f else 1f)
+        // ImageView.setImageAlpha is remotable on every supported API level (View.setAlpha is not)
+        rv.setInt(R.id.weather_icon, "setImageAlpha", if (isStale(s, snap, st.now)) 153 else 255)
     }
 
     private fun applyForecast(
@@ -493,6 +498,11 @@ object WidgetRenderer {
     // ------------------------------------------------------------------ helpers
 
     fun formatTemp(t: Double): String = "${t.roundToInt()}°"
+
+    /** The widget's main picture for [now]: current conditions, moon instead of sun after sunset. */
+    @androidx.annotation.DrawableRes
+    fun weatherPicture(snap: WeatherSnapshot, now: Instant): Int =
+        WeatherCodes.wideIcon(snap.conditionsAt(now).second, snap.isDaylight(now))
 
     fun isStale(s: WidgetSettings, snap: WeatherSnapshot, now: Instant): Boolean {
         val limit = max(3 * 60L, 3L * s.updateIntervalMin) * 60_000L

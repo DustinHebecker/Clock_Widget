@@ -84,7 +84,6 @@ S = {
  "section_clicks": ("Tap areas", "Klickbereiche"),
  "clicks_summary": ("Link every area to any installed app (app symbol on the right) or to a built-in function. The bottom corners are invisible tap areas at both ends of the platform.", "Verknüpfe jeden Bereich mit einer beliebigen installierten App (App-Symbol rechts) oder einer eingebauten Funktion. Die unteren Ecken sind unsichtbare Klickflächen an beiden Enden der Plattform."),
  "pick_app": ("Choose app", "App wählen"),
- "builtin_functions": ("Built-in functions", "Eingebaute Funktionen"),
  "area_hours": ("Hours", "Stunden"),
  "area_minutes": ("Minutes", "Minuten"),
  "area_date": ("Date", "Datum"),

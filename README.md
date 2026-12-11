@@ -22,7 +22,7 @@ optimiert für Pixel-Geräte. Keine Werbung, kein Tracking, keine Analytics, kei
 3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
    einen Ort manuell suchen.
 
-SHA-256 der APK v1.1.0: `25990a35fe9e9d5d8ef761047e299d80ae41823b7bad64c165a94ae6df6209a1`
+SHA-256 der APK v1.1.0: `1498d99e85c8101c4c41845a4a9a3475050cf7a56118f4ca724d8164ab61ce5e`
 (gleicher Signaturschlüssel wie v1.0.0, lässt sich also direkt darüber installieren)
 
 ## Funktionen
@@ -31,7 +31,7 @@ SHA-256 der APK v1.1.0: `25990a35fe9e9d5d8ef761047e299d80ae41823b7bad64c165a94ae
 |---|---|
 | Uhr | Zwei 3D-Flip-Karten (Stunden/Minuten) auf einer perspektivischen Plattform, 24-h-Format (12 h optional mit AM/PM). Datumsformat wählbar (kurz, lang, numerisch, ISO). Zeitzone: automatisch (Gerät), Zeitzone des Wetterorts oder fest gewählt. Weicht sie vom Gerät ab, erscheint ein UTC-Abzeichen. |
 | Klickbereiche (8) | Stunden, Minuten, Datum, Ort/Wetterlage, Wettersymbol/Temperatur, Vorhersagezeile (Standard: Wetterdetails), **untere linke Ecke** (Standard: Systeminfo), **untere rechte Ecke** (Standard: Einstellungen). Die Ecken sind wie im Original unsichtbare Tippflächen an den Enden der Plattform. Jeder Bereich lässt sich mit einer **beliebigen installierten App** verknüpfen (App-Symbol neben dem Bereich in den Einstellungen, durchsuchbare Liste) oder mit einer eingebauten Funktion: Wecker, Kalender, Wetterdetails, Systeminfo, Einstellungen, Wetter aktualisieren, nichts. |
-| Wetter | Ort, Wetterlage, Temperatur, Tages-Max./-Min., großes Wettersymbol oben rechts wie im Original (ca. 1,3 × Kartenhöhe; nach Sonnenuntergang Mond statt Sonne), darunter Wecker, Temperatur und Max./Min. Vorhersage für 2–6 Tage (Standard 5) über die volle Breite, in den Einstellungen abschaltbar. Bei flacher Skalierung (Höhe < 140 dp oder Höhe < 45 % der Breite) entfällt die Vorhersagezeile automatisch. |
+| Wetter | Ort, Wetterlage, Temperatur, Tages-Max./-Min., großes Wetterbild rechts als breite Szene im Format 3:2 (bis 1,5 × Kartenhöhe; Wolkenbank, Niederschlag fällt auf die Plattform; nach Sonnenuntergang Mond statt Sonne), darunter Temperatur mit Max./Min. und der nächste Wecker auf der Plattformkante. Vorhersage für 2–6 Tage (Standard 5) über die volle Breite, in den Einstellungen abschaltbar. Bei flacher Skalierung (Höhe < 140 dp oder Höhe < 45 % der Breite) entfällt die Vorhersagezeile automatisch. |
 | Extras wie im Original | nächster Wecker, Mondphase auf der Stundenkarte, Kalenderwoche, Akkustand (optional) |
 | Wetterdetails | Tage antippbar für Details (Niederschlag, Wind, UV, Sonnenzeiten), Koordinaten/Höhe/Zeitzone des Wetterorts, Zugang zur Systeminfo, aktuelle Werte (gefühlt, Feuchte, Wind + Richtung, Böen, Luftdruck, Niederschlag, UV), 24-h-Verlauf, 7-Tage-Vorhersage mit Temperaturbalken, Sonnenauf-/-untergang, Tageslänge, verbleibendes Tageslicht, Mondphase, nächster Voll-/Neumond |
 | Systeminfo | Akku (Stand, Status, Temperatur, Spannung, Zustand, Ladezyklen), RAM, Speicher, Gerät, Android-Version, Sicherheitspatch, CPU, Temperaturstatus, Netzwerk, Laufzeit |
@@ -46,7 +46,8 @@ SHA-256 der APK v1.1.0: `25990a35fe9e9d5d8ef761047e299d80ae41823b7bad64c165a94ae
 * **Wetter** wird über den System-`JobScheduler` geladen: periodisch (Standard 60 min, wählbar 30 min–6 h),
   nur mit Netz und gebündelt mit anderen Jobs (Doze-konform). Eine Abfrage sind ca. 1 KB (gzip),
   also rund 25 KB pro Tag.
-* Ein einzelner, **nicht weckender** Alarm (`RTC`) zeichnet das Widget zum nächsten Sonnenauf- oder -untergang bzw. um
+* Der periodische Wetter-Job existiert nur, solange ein Widget platziert ist.
+* Ein einzelner, **nicht weckender** Alarm (`RTC`, Zeitfenster 10 min) zeichnet das Widget zum nächsten Sonnenauf- oder -untergang bzw. um
   Mitternacht neu (Mond/Sonne, Vorhersagetage). Wecker-, Zeitzonen- und Sprachänderungen kommen als System-Broadcasts.
 * Berechtigungen:
   * `INTERNET`, `ACCESS_NETWORK_STATE`: Wetterabruf, Netzbedingung des Jobs (ab Android 14 Pflicht)
@@ -57,7 +58,7 @@ SHA-256 der APK v1.1.0: `25990a35fe9e9d5d8ef761047e299d80ae41823b7bad64c165a94ae
     Dazwischen gilt die zuletzt bekannte Position.
   * Kein `QUERY_ALL_PACKAGES`. Die App-Auswahl nutzt einen `<queries>`-Block für Launcher-Apps.
 * Daten gehen ausschließlich an `api.open-meteo.com` bzw. `geocoding-api.open-meteo.com`
-  (Koordinaten auf 4 Nachkommastellen gerundet). Die Umrechnung von Koordinaten in einen Ortsnamen erledigt der
+  (Koordinaten auf 2 Nachkommastellen, also ca. 1 km, gerundet). Die Umrechnung von Koordinaten in einen Ortsnamen erledigt der
   Android-Geocoder des Systems.
 
 Wetterdaten: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), kostenlos und ohne Registrierung.
@@ -76,7 +77,7 @@ Voraussetzungen: JDK 17+ (getestet mit 21) und Android SDK mit Plattform `androi
   **Updates lassen sich nur mit demselben Schlüssel über eine installierte Version installieren.**
 * Live-Test gegen die echte API: `./gradlew testDebugUnitTest -PliveApi`
 * Die Widget-Vorschaubilder entstehen beim Test `WidgetRendererTest.renderPreviews` in `app/build/previews/`.
-* Die Wetter- und Mondsymbole sind eigene Vektorgrafiken aus `tools/generate_icons.py`.
+* Die Wetter- und Mondsymbole (quadratisch `wx_*`, breite Widget-Szenen `wxw_*`) sind eigene Vektorgrafiken aus `tools/generate_icons.py`.
   Die Texte (DE/EN) kommen aus `tools/strings_src.py` (`python3 tools/generate_strings.py app/src/main/res`).
 
 ## Technik

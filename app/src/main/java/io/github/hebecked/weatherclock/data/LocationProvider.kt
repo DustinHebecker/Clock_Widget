@@ -73,8 +73,11 @@ class LocationProvider(private val context: Context) {
 
     private suspend fun currentLocation(provider: String): Location? = suspendCancellableCoroutine { cont ->
         val signal = CancellationSignal()
-        cont.invokeOnCancellation { signal.cancel() }
         val executor = Executors.newSingleThreadExecutor()
+        cont.invokeOnCancellation {
+            signal.cancel()
+            executor.shutdown() // the callback never runs after a cancel (e.g. timeout)
+        }
         try {
             lm!!.getCurrentLocation(provider, signal, executor) { loc ->
                 executor.shutdown()

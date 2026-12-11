@@ -32,6 +32,10 @@ class SnapshotLogicTest {
         assertEquals(R.drawable.wx_clear_night, WeatherCodes.icon(0, snap.isDaylight(afterSunset)))
         assertEquals(R.drawable.wx_partly_cloudy_night, WeatherCodes.icon(2, false))
         assertEquals(R.drawable.wx_showers_night, WeatherCodes.icon(80, false))
+        // the widget's wide scene follows the same day/night rule
+        assertEquals(R.drawable.wxw_clear_day, WeatherCodes.wideIcon(0, snap.isDaylight(noon)))
+        assertEquals(R.drawable.wxw_clear_night, WeatherCodes.wideIcon(0, snap.isDaylight(afterSunset)))
+        assertEquals(R.drawable.wxw_partly_cloudy_night, WeatherCodes.wideIcon(2, false))
     }
 
     @Test
@@ -78,7 +82,17 @@ class SnapshotLogicTest {
             assertNotEquals("code $c", WeatherCodes.Kind.UNKNOWN, WeatherCodes.kind(c))
             assertNotEquals("code $c", R.string.wmo_unknown, WeatherCodes.description(c))
             assertNotNull(WeatherCodes.icon(c, true))
+            for (day in listOf(true, false)) {
+                // square and wide artwork must describe the same weather
+                val square = ctxName(WeatherCodes.icon(c, day)).removePrefix("wx_")
+                val wide = ctxName(WeatherCodes.wideIcon(c, day)).removePrefix("wxw_")
+                assertEquals("code $c day $day", square, wide)
+            }
         }
         assertEquals(R.drawable.wx_unknown, WeatherCodes.icon(42, true))
+        assertEquals(R.drawable.wxw_unknown, WeatherCodes.wideIcon(42, true))
     }
+
+    private fun ctxName(id: Int): String =
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().resources.getResourceEntryName(id)
 }

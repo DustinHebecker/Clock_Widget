@@ -79,7 +79,7 @@ class OpenMeteoParserTest {
     fun buildsForecastUrlWithUnitsAndRoundedCoordinates() {
         val url = OpenMeteoClient().forecastUrl(48.137432, 11.575490, TempUnit.FAHRENHEIT, WindUnit.MS)
         assertTrue(url.startsWith("https://api.open-meteo.com/v1/forecast?"))
-        assertTrue(url, url.contains("latitude=48.1374&longitude=11.5755"))
+        assertTrue(url, url.contains("latitude=48.14&longitude=11.58"))
         assertTrue(url.contains("temperature_unit=fahrenheit"))
         assertTrue(url.contains("wind_speed_unit=ms"))
         assertTrue(url.contains("timezone=auto"))

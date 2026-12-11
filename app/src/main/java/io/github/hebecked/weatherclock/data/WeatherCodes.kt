@@ -43,6 +43,24 @@ object WeatherCodes {
         Kind.UNKNOWN -> R.drawable.wx_unknown
     }
 
+    /** Wide (3:2) scene for the widget's main weather picture. */
+    @DrawableRes
+    fun wideIcon(code: Int, isDay: Boolean = true): Int = when (kind(code)) {
+        Kind.CLEAR -> if (isDay) R.drawable.wxw_clear_day else R.drawable.wxw_clear_night
+        Kind.MOSTLY_CLEAR, Kind.PARTLY_CLOUDY -> if (isDay) R.drawable.wxw_partly_cloudy_day else R.drawable.wxw_partly_cloudy_night
+        Kind.OVERCAST -> R.drawable.wxw_cloudy
+        Kind.FOG -> R.drawable.wxw_fog
+        Kind.DRIZZLE -> R.drawable.wxw_drizzle
+        Kind.RAIN -> R.drawable.wxw_rain
+        Kind.HEAVY_RAIN -> R.drawable.wxw_heavy_rain
+        Kind.FREEZING_RAIN, Kind.SLEET -> R.drawable.wxw_sleet
+        Kind.SNOW -> R.drawable.wxw_snow
+        Kind.SHOWERS -> if (isDay) R.drawable.wxw_showers_day else R.drawable.wxw_showers_night
+        Kind.SNOW_SHOWERS -> R.drawable.wxw_snow
+        Kind.THUNDER -> R.drawable.wxw_thunder
+        Kind.UNKNOWN -> R.drawable.wxw_unknown
+    }
+
     @StringRes
     fun description(code: Int): Int = when (code) {
         0 -> R.string.wmo_0
