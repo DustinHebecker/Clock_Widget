@@ -86,11 +86,14 @@ object WidgetRenderer {
     /** Line height of the small card labels (no font padding), in em. */
     const val LABEL_LINE_HEIGHT = 1.2f
     const val MOON_MARGIN_BOTTOM = 3f
+    const val AMPM_MARGIN_TOP = 2f
     const val ALARM_ICON_GAP = 2f
     /** Below this the next alarm is not shown on the minute card (too small to read). */
     const val MIN_ALARM_LABEL = 6.5f
     /** At most this share of the card height goes to moon / alarm (digits keep >= ~half the card height). */
     const val MAX_LABEL_RESERVE = 0.32f
+    /** Moon / alarm only where the digits keep at least this share of their size on a plain card. */
+    const val DIGIT_KEEP = 0.85f
 
     fun resolveColors(context: Context, s: WidgetSettings): ResolvedColors {
         fun pct(p: Int) = (p.coerceIn(0, 100) * 255 / 100f).roundToInt()
@@ -164,21 +167,34 @@ object WidgetRenderer {
         val moonShown = s.showMoonPhase && moonSize + MOON_MARGIN_BOTTOM + 1f <= maxReserve
         rv.setViewLayoutWidth(R.id.moon, moonSize, dip)
         rv.setViewLayoutHeight(R.id.moon, moonSize, dip)
-        rv.setViewVisibility(R.id.moon, if (moonShown) View.VISIBLE else View.GONE)
         val alarmBottom = alarmMarginBottom(g.cardH)
         val label = st.nextAlarm?.takeIf { s.showAlarm }
             ?.let { alarmLabel(s, st, it.triggerTime, g.cardW, g.cardH) }
             ?.let { it.copy(size = min(it.size, (maxReserve - alarmBottom - 1f) / LABEL_LINE_HEIGHT)) }
             ?.takeIf { it.size >= MIN_ALARM_LABEL }
-        val reserve = max(
-            if (moonShown) moonSize + MOON_MARGIN_BOTTOM + 1f else 0f,
-            if (label != null) label.size * LABEL_LINE_HEIGHT + alarmBottom + 1f else 0f,
-        )
+        // the clock comes first: moon, then alarm are left out where they would shrink the digits by more
+        // than DIGIT_KEEP compared to the plain card (font scale up to 100 %)
+        // 12 h: AM/PM at the top of the hour card (first priority), the digits stay below it as well
+        val plain = digitSize(g.cardW, g.cardH, min(f, 1f)) * DIGIT_KEEP
+        val ampmSize = (g.cardH * 0.13f).coerceIn(7f, 14f)
+        val ampmReserve = ampmSize * LABEL_LINE_HEIGHT + AMPM_MARGIN_TOP + 2f
+        val ampmOn = !s.use24h && digitSize(g.cardW, g.cardH, f, ampmReserve) >= plain
+        val topReserve = if (ampmOn) ampmReserve else 0f
+        val moonReserve = moonSize + MOON_MARGIN_BOTTOM + 1f
+        val alarmReserve = label?.let { it.size * LABEL_LINE_HEIGHT + alarmBottom + 1f } ?: 0f
+        fun fits(r: Float) = digitSize(g.cardW, g.cardH, f, max(r, topReserve)) >= plain
+        var moonOn = moonShown
+        var alarmOn = label != null
+        if (moonOn && !fits(max(moonReserve, alarmReserve))) moonOn = false
+        if (alarmOn && !fits(alarmReserve)) alarmOn = false
+        if (moonOn && !alarmOn && !fits(moonReserve)) moonOn = false
+        rv.setViewVisibility(R.id.moon, if (moonOn) View.VISIBLE else View.GONE)
+        val reserve = maxOf(if (moonOn) moonReserve else 0f, if (alarmOn) alarmReserve else 0f, topReserve)
         val digit = digitSize(g.cardW, g.cardH, f, reserve)
         rv.setTextViewTextSize(R.id.clock_hours, dip, digit)
         rv.setTextViewTextSize(R.id.clock_minutes, dip, digit)
-        rv.setTextViewTextSize(R.id.ampm, dip, (g.cardH * 0.13f).coerceIn(7f, 14f))
-        if (label != null) {
+        rv.setTextViewTextSize(R.id.ampm, dip, ampmSize)
+        if (label != null && alarmOn) {
             rv.setTextViewText(R.id.alarm_text, label.text)
             rv.setTextViewTextSize(R.id.alarm_text, dip, label.size)
             rv.setViewLayoutWidth(R.id.alarm_icon, label.size, dip)
@@ -221,6 +237,7 @@ object WidgetRenderer {
 
         applyColors(rv, colors, full = true)
         applyClock(rv, s, st, full = true)
+        if (!ampmOn) rv.setViewVisibility(R.id.ampm, View.GONE)
         applyTopInfo(ctx, rv, s, st)
         applyWeather(ctx, rv, s, st, full = true)
         if (g.hasForecast) {
@@ -367,13 +384,14 @@ object WidgetRenderer {
 
     /** Largest digit size that fits two condensed bold digits into the card. */
     /**
-     * Digit size on a flip card. [bottomReserve] (dp) at the card's bottom stays free of the glyphs
-     * (moon, next alarm): the digits are centred, their glyphs end ~[GLYPH_BELOW_CENTER] em below the centre.
+     * Digit size on a flip card. [bottomReserve] (dp) at the card's bottom (moon, next alarm) and as much
+     * at its top (AM/PM) stay free of the glyphs: the digits are centred, their glyphs reach
+     * ~[GLYPH_BELOW_CENTER] em above and below the centre.
      */
     fun digitSize(cardW: Float, cardH: Float, fontScale: Float, bottomReserve: Float = 0f): Float {
         val base = min(cardH * 0.74f, cardW * 0.78f)
         val free = if (bottomReserve > 0f) (cardH / 2f - bottomReserve) / GLYPH_BELOW_CENTER else Float.MAX_VALUE
-        return minOf(base * fontScale, cardH * 0.95f, cardW * 0.98f, free)
+        return minOf(base * fontScale, cardH * 0.95f, cardW * 0.98f, free).coerceAtLeast(6f)
     }
 
     internal data class AlarmLabel(val text: String, val size: Float)
@@ -382,16 +400,15 @@ object WidgetRenderer {
     private fun alarmMarginBottom(cardH: Float) = (cardH * 0.04f).coerceIn(2f, 5f)
 
     /**
-     * Text and size of the next alarm on the minute card: "Sa. 06:30", or only the time (12 h: without
-     * AM/PM at last) when the card is too narrow; null when not even that fits.
+     * Text and size of the next alarm on the minute card: "Sa. 06:30", or only the time when the card
+     * is too narrow; null when not even that fits.
      */
     internal fun alarmLabel(s: WidgetSettings, st: RenderState, trigger: Long, cardW: Float, cardH: Float): AlarmLabel? {
         val t = Instant.ofEpochMilli(trigger).atZone(st.zone)
         val time = DateTimeFormatter.ofPattern(if (s.use24h) "HH:mm" else "h:mm a", st.locale).format(t)
         val candidates = buildList {
             add("${t.dayOfWeek.getDisplayName(TextStyle.SHORT, st.locale)} $time")
-            add(time)
-            if (!s.use24h) add(DateTimeFormatter.ofPattern("h:mm", st.locale).format(t))
+            add(time)            // 12 h keeps AM/PM: the hour card's marker belongs to the current time
         }
         val wanted = (cardH * 0.11f * min(s.fontScale, 1.2f)).coerceIn(7f, 13f)
         val avail = cardW - alarmMarginEnd(cardW) - 3f - ALARM_ICON_GAP

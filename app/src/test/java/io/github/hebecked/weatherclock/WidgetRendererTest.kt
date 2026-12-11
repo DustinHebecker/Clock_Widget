@@ -248,6 +248,15 @@ class WidgetRendererTest {
         return -1
     }
 
+    private fun highestInkRow(view: View): Int {
+        val bmp = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+        view.draw(android.graphics.Canvas(bmp))
+        for (y in 0 until bmp.height) for (x in 0 until bmp.width) {
+            if (android.graphics.Color.alpha(bmp.getPixel(x, y)) > 160) return y
+        }
+        return bmp.height
+    }
+
     @Test
     fun cardLabelsNeverCoverTheDigits() {
         // next alarm (minute card, bottom right) and moon (hour card, bottom left) stay below the digits,
@@ -277,8 +286,14 @@ class WidgetRendererTest {
                 val ink = topIn(hours, v) + lowestInkRow(hours)
                 assertTrue("$tag: digits (to $ink) above the moon (from ${topIn(moon, v)})", ink < topIn(moon, v))
             }
+            val ampm = v.findViewById<View>(R.id.ampm)
+            if (ampm.visibility == View.VISIBLE) {
+                val hours = v.findViewById<View>(R.id.clock_hours)
+                val top = topIn(hours, v) + highestInkRow(hours)
+                assertTrue("$tag: digits (from $top) below AM/PM (to ${topIn(ampm, v) + ampm.height})", top >= topIn(ampm, v) + ampm.height)
+            }
         }
-        assertTrue("alarm shown on most sizes ($shown)", shown >= 40)
+        assertTrue("alarm shown on the usual sizes ($shown)", shown >= 30)
     }
 
     @Test
