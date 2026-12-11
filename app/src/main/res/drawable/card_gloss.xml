@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Flip-card light and shade, stretched over the whole card (fitXY): glossy upper leaf,
+     slightly darker lower leaf. Neutral, so it works for any card color. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="100dp" android:height="100dp"
+    android:viewportWidth="100" android:viewportHeight="100">
+    <path android:pathData="M7,0 L93,0 Q100,0 100,7 L100,50 L0,50 L0,7 Q0,0 7,0 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="50" android:startY="0" android:endX="50" android:endY="50">
+                <item android:offset="0" android:color="#4DFFFFFF" />
+                <item android:offset="1" android:color="#00FFFFFF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M0,50 L100,50 L100,93 Q100,100 93,100 L7,100 Q0,100 0,93 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="50" android:startY="50" android:endX="50" android:endY="100">
+                <item android:offset="0" android:color="#24000000" />
+                <item android:offset="0.6" android:color="#0C000000" />
+                <item android:offset="1" android:color="#1A000000" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

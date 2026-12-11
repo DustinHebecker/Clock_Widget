@@ -35,6 +35,7 @@
     <string name="section_appearance">Darstellung</string>
     <string name="theme">Design</string>
     <string name="preset_classic">Klassisch</string>
+    <string name="preset_graphite">Graphit</string>
     <string name="preset_dark">Dunkel</string>
     <string name="preset_light">Hell</string>
     <string name="preset_glass">Glas</string>
@@ -44,13 +45,13 @@
     <string name="color_card">Karten</string>
     <string name="color_digits">Ziffern</string>
     <string name="color_text">Text</string>
-    <string name="color_background">Hintergrund</string>
+    <string name="color_background">Plattform</string>
     <string name="dynamic_hint">Die Farben folgen deinem Hintergrundbild (Android 12+).</string>
     <string name="background_style">Hintergrund</string>
     <string name="style_shelf">3D-Plattform</string>
     <string name="style_panel">Fläche</string>
     <string name="style_none">Keiner</string>
-    <string name="background_opacity">Deckkraft Hintergrund</string>
+    <string name="background_opacity">Deckkraft Plattform</string>
     <string name="card_opacity">Deckkraft Karten</string>
     <string name="font_size">Schriftgröße</string>
     <string name="use_24h">24-Stunden-Format</string>

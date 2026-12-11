@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Light and shade over shelf_base (which carries the platform color): glossy top face, darker front edge. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="200dp" android:height="60dp"
@@ -7,9 +8,9 @@
     <path android:pathData="M18,0 L182,0 Q186,0 187.5,3.5 L199,46 Q200,49 196,49 L4,49 Q0,49 1,46 L12.5,3.5 Q14,0 18,0 Z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear" android:startX="100" android:startY="0" android:endX="100" android:endY="49">
-                <item android:offset="0" android:color="#2EFFFFFF" />
-                <item android:offset="0.5" android:color="#08FFFFFF" />
-                <item android:offset="1" android:color="#26000000" />
+                <item android:offset="0" android:color="#29FFFFFF" />
+                <item android:offset="0.45" android:color="#05FFFFFF" />
+                <item android:offset="1" android:color="#30000000" />
             </gradient>
         </aapt:attr>
     </path>
@@ -17,12 +18,14 @@
     <path android:pathData="M4,49 L196,49 Q200,49 200,52 L200,55 Q200,60 195,60 L5,60 Q0,60 0,55 L0,52 Q0,49 4,49 Z">
         <aapt:attr name="android:fillColor">
             <gradient android:type="linear" android:startX="100" android:startY="49" android:endX="100" android:endY="60">
-                <item android:offset="0" android:color="#66000000" />
-                <item android:offset="1" android:color="#99000000" />
+                <item android:offset="0" android:color="#14000000" />
+                <item android:offset="1" android:color="#78000000" />
             </gradient>
         </aapt:attr>
     </path>
-    <!-- highlight on the back edge -->
-    <path android:strokeColor="#59FFFFFF" android:strokeWidth="1"
+    <!-- highlight on the back edge and on the edge between top face and front -->
+    <path android:strokeColor="#59FFFFFF" android:strokeWidth="1.2"
         android:pathData="M18,0.6 L182,0.6" />
+    <path android:strokeColor="#26FFFFFF" android:strokeWidth="0.8"
+        android:pathData="M4,49.4 L196,49.4" />
 </vector>

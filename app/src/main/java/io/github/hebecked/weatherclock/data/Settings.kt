@@ -45,7 +45,7 @@ enum class WindUnit { KMH, MS, MPH, KN }
 enum class LocationMode { AUTO, MANUAL }
 
 /** Color theme presets; [CUSTOM] uses the stored colors, [DYNAMIC] derives colors from the wallpaper. */
-enum class ThemePreset { CLASSIC, DARK, LIGHT, GLASS, DYNAMIC, CUSTOM }
+enum class ThemePreset { CLASSIC, GRAPHITE, DARK, LIGHT, GLASS, DYNAMIC, CUSTOM }
 
 /** Date pattern on the widget. Localized skeletons are resolved with DateFormat.getBestDateTimePattern. */
 enum class DateStyle(val skeleton: String, val localized: Boolean = true) {
@@ -67,10 +67,11 @@ data class WidgetSettings(
     val cardColor: Int = 0xFFEDEDED.toInt(),
     val digitColor: Int = 0xFF1A1A1A.toInt(),
     val textColor: Int = 0xFFFFFFFF.toInt(),
-    val backgroundColor: Int = 0xFF2A2F36.toInt(),
+    /** Color of the 3D platform (or of the panel, see [backgroundStyle]). */
+    val backgroundColor: Int = PLATFORM_GREY,
     val backgroundStyle: BackgroundStyle = BackgroundStyle.SHELF,
     /** 0..100 % opacity of the platform/panel behind the clock. */
-    val backgroundOpacity: Int = 75,
+    val backgroundOpacity: Int = 95,
     /** 0..100 % opacity of the flip cards. */
     val cardOpacity: Int = 100,
     /** Multiplier for all text sizes (0.6 .. 1.6). */
@@ -121,14 +122,19 @@ data class WidgetSettings(
 }
 
 /** Colors of a preset; returns null for presets that are resolved elsewhere (CUSTOM, DYNAMIC). */
+/** Default platform color: light grey, shaded to a 3D look by shelf_shade. */
+const val PLATFORM_GREY: Int = 0xFF878B90.toInt()
+
 data class PresetColors(
     val card: Int, val digit: Int, val text: Int, val background: Int,
     val bgOpacity: Int, val cardOpacity: Int, val style: BackgroundStyle,
 )
 
 fun ThemePreset.colors(): PresetColors? = when (this) {
-    // Light flip cards with dark digits on a dark glass platform (like the classic widget).
-    ThemePreset.CLASSIC -> PresetColors(0xFFEDEDED.toInt(), 0xFF1A1A1A.toInt(), 0xFFFFFFFF.toInt(), 0xFF2A2F36.toInt(), 75, 100, BackgroundStyle.SHELF)
+    // Light flip cards with dark digits on a light grey 3D platform (like the original widget).
+    ThemePreset.CLASSIC -> PresetColors(0xFFEDEDED.toInt(), 0xFF1A1A1A.toInt(), 0xFFFFFFFF.toInt(), PLATFORM_GREY, 95, 100, BackgroundStyle.SHELF)
+    // Same cards on a dark graphite platform.
+    ThemePreset.GRAPHITE -> PresetColors(0xFFEDEDED.toInt(), 0xFF1A1A1A.toInt(), 0xFFFFFFFF.toInt(), 0xFF3A4048.toInt(), 95, 100, BackgroundStyle.SHELF)
     ThemePreset.DARK -> PresetColors(0xFF1F1F1F.toInt(), 0xFFF2F2F2.toInt(), 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 60, 100, BackgroundStyle.SHELF)
     ThemePreset.LIGHT -> PresetColors(0xFFFFFFFF.toInt(), 0xFF202124.toInt(), 0xFF202124.toInt(), 0xFFF1F3F4.toInt(), 85, 100, BackgroundStyle.PANEL)
     ThemePreset.GLASS -> PresetColors(0xFF000000.toInt(), 0xFFFFFFFF.toInt(), 0xFFFFFFFF.toInt(), 0xFF000000.toInt(), 30, 40, BackgroundStyle.PANEL)

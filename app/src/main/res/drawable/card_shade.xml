@@ -1,22 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Neutral 3D shading drawn above the colored card body (works for any card color). -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- upper half: glossy highlight -->
-    <item android:bottom="0dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="7dp" />
-            <gradient android:angle="270" android:startColor="#59FFFFFF" android:centerColor="#14FFFFFF"
-                android:endColor="#00FFFFFF" android:type="linear" />
-        </shape>
-    </item>
-    <!-- lower half darker: the "flipped" leaf -->
-    <item android:gravity="bottom|fill_horizontal" android:height="999dp">
-        <shape android:shape="rectangle">
-            <corners android:radius="7dp" />
-            <gradient android:angle="270" android:startColor="#00000000" android:centerColor="#0F000000"
-                android:endColor="#47000000" />
-        </shape>
-    </item>
+    <!-- gloss on the upper leaf, light shade on the lower leaf (scales with the card) -->
+    <item android:drawable="@drawable/card_gloss" />
     <!-- split line -->
     <item android:gravity="center_vertical|fill_horizontal" android:height="1.6dp">
         <shape android:shape="rectangle"><solid android:color="#8C000000" /></shape>

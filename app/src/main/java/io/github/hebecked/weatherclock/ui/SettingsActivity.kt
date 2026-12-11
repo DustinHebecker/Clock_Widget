@@ -452,6 +452,7 @@ enum class ColorTarget(val label: Int, val get: (WidgetSettings) -> Int, val set
 
 fun presetName(p: ThemePreset) = when (p) {
     ThemePreset.CLASSIC -> R.string.preset_classic
+    ThemePreset.GRAPHITE -> R.string.preset_graphite
     ThemePreset.DARK -> R.string.preset_dark
     ThemePreset.LIGHT -> R.string.preset_light
     ThemePreset.GLASS -> R.string.preset_glass

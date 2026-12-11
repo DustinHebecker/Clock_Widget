@@ -170,40 +170,82 @@ class WidgetRendererTest {
     }
 
     @Test
-    fun proportionsFollowTheOriginal() {
-        for (size in listOf(sizes[0], sizes[1], sizes[4], sizes[6])) {
+    fun clockAndWeatherShareTheWidthHalfAndHalf() {
+        for (size in listOf(sizes[0], sizes[1], sizes[2], sizes[4], sizes[6], SizeF(320f, 110f), SizeF(300f, 300f))) {
             val v = inflate(WidgetSettings(), size)
             val icon = v.findViewById<View>(R.id.weather_icon)
             val card = v.findViewById<View>(R.id.card_hours)
             val minutes = v.findViewById<View>(R.id.card_minutes)
             val temp = v.findViewById<View>(R.id.temp_block)
             val topRow = v.findViewById<ViewGroup>(R.id.top_row)
-            // square cards; icon larger than a card (original: ~1.3x)
-            assertEquals("size $size: square cards", card.width.toFloat(), card.height.toFloat(), card.height * 0.05f)
-            val ratio = icon.height.toFloat() / card.height
-            assertTrue("size $size: icon/card height ratio $ratio", ratio in 1.0f..1.55f)
-            // icon top right: right of the cards, reaching above them
-            assertTrue("size $size: icon right of cards", leftIn(icon, v) >= leftIn(minutes, v) + minutes.width)
-            assertTrue("size $size: icon pops above cards", topIn(icon, v) < topIn(card, v))
-            // wide 3:2 scene that fills most of the space right of the cards
+            val stage = v.findViewById<View>(R.id.stage)
+            val mid = leftIn(stage, v) + stage.width / 2f
+            // cards: never narrow towers, never flat slabs
+            val aspect = card.width.toFloat() / card.height
+            assertTrue("size $size: card aspect $aspect", aspect in 0.95f..1.32f)
+            // the clock fills the left half (no big gap before the middle) ...
+            val cardsLeft = leftIn(card, v)
+            val cardsRight = leftIn(minutes, v) + minutes.width
+            assertTrue("size $size: cards stay in the left half ($cardsRight > $mid)", cardsRight <= mid + 1)
+            assertTrue("size $size: cards fill the left half (${cardsRight - cardsLeft} of ${stage.width / 2})",
+                cardsRight - cardsLeft >= stage.width / 2f * 0.80f)
+            // ... and the wide 3:2 scene the right half
             assertEquals("size $size: wide scene", 1.5f, icon.width.toFloat() / icon.height, 0.05f)
-            val rightSpace = v.width - (leftIn(minutes, v) + minutes.width)
-            assertTrue("size $size: scene fills right area ${icon.width}/$rightSpace", icon.width >= rightSpace * 0.6f)
+            assertTrue("size $size: scene in the right half", leftIn(icon, v) >= mid - 1)
+            // (very flat widgets: the height limits the 3:2 scene, the temperature needs room below it)
+            val minFill = if (size.height >= size.width * 0.45f) 0.92f else 0.80f
+            assertTrue("size $size: scene fills the right half (${icon.width} of ${stage.width / 2})",
+                icon.width >= stage.width / 2f * minFill)
+            assertTrue("size $size: scene inside the stage", topIn(icon, v) >= topIn(stage, v) &&
+                topIn(icon, v) + icon.height <= topIn(stage, v) + stage.height + 1)
             // temperature below the clouds (precipitation may fall behind it), inside the widget
             assertTrue("size $size: temp below clouds", topIn(temp, v) >= topIn(icon, v) + icon.height * 0.6f)
             assertTrue("size $size: temp inside", topIn(temp, v) + temp.height <= v.height)
-            // top texts end before the icon
-            // (may reach a few percent into the scene's transparent left margin)
-            assertTrue("size $size: top row clear of icon", leftIn(topRow, v) + topRow.width - topRow.paddingEnd <= leftIn(icon, v) + icon.width * 0.08f)
+            // top texts stay in the left half
+            assertTrue("size $size: top row in the left half", leftIn(topRow, v) + topRow.width - topRow.paddingEnd <= mid + 1)
             // the alarm line sits below the scene (no precipitation over its text)
             val alarmView = v.findViewById<View>(R.id.alarm_block)
             if (alarmView.visibility == View.VISIBLE) {
-                assertTrue("size $size: alarm below scene", topIn(alarmView, v) >= topIn(icon, v) + icon.height - 1)
+                assertTrue("size $size: alarm below scene", topIn(alarmView, v) >= topIn(icon, v) + icon.height * 0.8f)
             }
             for (id in intArrayOf(R.id.temperature, R.id.location, R.id.date)) {
                 assertTrue("size $size: $id one line", v.findViewById<TextView>(id).lineCount <= 1)
             }
         }
+    }
+
+    @Test
+    fun cardShadeKeepsTheCardColor() {
+        // regression: an oversized gradient layer once darkened the whole card by ~28 %
+        val iv = android.widget.ImageView(ctx)
+        iv.setImageResource(R.drawable.card_shade)
+        iv.scaleType = android.widget.ImageView.ScaleType.FIT_XY
+        val spec = View.MeasureSpec.makeMeasureSpec(200, View.MeasureSpec.EXACTLY)
+        iv.measure(spec, spec)
+        iv.layout(0, 0, 200, 200)
+        val bm = android.graphics.Bitmap.createBitmap(200, 200, android.graphics.Bitmap.Config.ARGB_8888)
+        iv.draw(android.graphics.Canvas(bm))
+        val top = bm.getPixel(100, 30)
+        assertTrue("upper leaf is lightened", android.graphics.Color.red(top) > 200)
+        for (y in intArrayOf(30, 80, 130, 180)) {
+            val c = bm.getPixel(100, y)
+            val darkening = if (android.graphics.Color.red(c) < 128) android.graphics.Color.alpha(c) else 0
+            assertTrue("y=$y darkens by $darkening", darkening <= 0x30)
+        }
+    }
+
+    @Test
+    fun forecastDaysSitOnContrastingTiles() {
+        val light = inflate(WidgetSettings(), sizes[0]).findViewById<ViewGroup>(R.id.forecast_container)
+        val dark = inflate(WidgetSettings(textColor = 0xFF202124.toInt()), sizes[0]).findViewById<ViewGroup>(R.id.forecast_container)
+        fun tileColor(g: ViewGroup) = (g.getChildAt(0).background as android.graphics.drawable.GradientDrawable).color!!.defaultColor
+        // light text on a dark tile, dark text on a light tile
+        assertTrue(android.graphics.Color.luminance(tileColor(light)) < 0.2f)
+        assertTrue(android.graphics.Color.luminance(tileColor(dark)) > 0.6f)
+        // the tiles are separate: a gap between neighbours
+        val a = light.getChildAt(0)
+        val b = light.getChildAt(1)
+        assertTrue("gap between tiles", leftIn(b, light) - (leftIn(a, light) + a.width) >= 2)
     }
 
     @Test
@@ -325,10 +367,11 @@ class WidgetRendererTest {
             current = snap.forecast.current.copy(weatherCode = code, temperature = temp),
             hourly = snap.forecast.hourly.map { it.copy(weatherCode = code, temperature = temp) },
         ))
-        val dark = ThemePreset.DARK.colors()!!.let { c ->
-            WidgetSettings(preset = ThemePreset.DARK, cardColor = c.card, digitColor = c.digit, textColor = c.text,
+        fun preset(p: ThemePreset) = p.colors()!!.let { c ->
+            WidgetSettings(preset = p, cardColor = c.card, digitColor = c.digit, textColor = c.text,
                 backgroundColor = c.background, backgroundOpacity = c.bgOpacity, cardOpacity = c.cardOpacity, backgroundStyle = c.style)
         }
+        val dark = preset(ThemePreset.DARK)
         data class V(val s: WidgetSettings, val size: SizeF, val snap: WeatherSnapshot, val h: Int, val m: Int, val alarm: Boolean)
         // chronological: Robolectric's clock cannot be set backwards
         val variants = linkedMapOf(
@@ -338,6 +381,7 @@ class WidgetRendererTest {
             "rain_day" to V(WidgetSettings(), sizes[0], snap, 12, 9, false),
             "partly_day" to V(WidgetSettings(), sizes[0], weather(2, 4.0), 13, 25, false),
             "thunder_dark" to V(dark, sizes[0], weather(95, 14.0), 14, 2, false),
+            "showers_graphite" to V(preset(ThemePreset.GRAPHITE), sizes[0], weather(80, 8.0), 16, 10, false),
             "clear_night" to V(WidgetSettings(), sizes[0], weather(0, -1.0), 21, 47, true),
         )
         for ((name, v) in variants) {

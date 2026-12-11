@@ -3,7 +3,10 @@ package io.github.hebecked.weatherclock.widget
 import android.app.AlarmManager
 import android.content.Context
 import android.graphics.Color
+import android.text.SpannableString
+import android.text.Spanned
 import android.text.format.DateFormat
+import android.text.style.ForegroundColorSpan
 import android.text.format.DateUtils
 import android.util.SizeF
 import android.util.TypedValue
@@ -62,8 +65,13 @@ object WidgetRenderer {
     const val COMPACT_MAX_HEIGHT = 100f
     /** Aspect ratio (width : height) of the wide weather scenes (wxw_*). */
     const val WIDE_ASPECT = 1.5f
+    /** Part of a wide scene (from the top) covered by clouds/sun; the temperature may overlap the rest. */
+    const val SCENE_CONTENT = 0.78f
     const val FORECAST_MIN_HEIGHT = 140f
     const val FORECAST_MIN_ASPECT = 0.45f
+    /** Margins (dp) around each forecast tile, see widget_forecast_day.xml. */
+    const val TILE_MARGIN_H = 2f
+    const val TILE_MARGIN_V = 2f
 
     fun resolveColors(context: Context, s: WidgetSettings): ResolvedColors {
         fun pct(p: Int) = (p.coerceIn(0, 100) * 255 / 100f).roundToInt()
@@ -114,19 +122,21 @@ object WidgetRenderer {
         val dip = TypedValue.COMPLEX_UNIT_DIP
         val g = fullGeometry(s, size, st.nextAlarm != null && s.showAlarm)
 
-        // --- stage: text rows + cards, platform behind the cards
+        // --- stage: text rows + cards (left half), platform behind everything
         rv.setViewLayoutHeight(R.id.stage, g.stageH, dip)
         rv.setViewLayoutHeight(R.id.top_row, g.topH, dip)
         rv.setViewLayoutHeight(R.id.clock_content, g.clockH, dip)
+        rv.setViewLayoutWidth(R.id.clock_content, g.halfW, dip)
         rv.setViewPadding(R.id.clock_content, dp(ctx, g.padStart), 0, 0, dp(ctx, g.padBottom))
-        // the top texts end where the weather icon begins
-        rv.setViewPadding(R.id.top_row, 0, 0, dp(ctx, g.iconEnd + g.iconW * 0.94f), dp(ctx, 2f))
-        val shelfH = g.cardH * 0.55f + g.padBottom
-        rv.setViewLayoutHeight(R.id.shelf_base, shelfH, dip)
-        rv.setViewLayoutHeight(R.id.shelf_shade, shelfH, dip)
+        // the top texts stay in the left half, the scene owns the right half
+        rv.setViewPadding(R.id.top_row, dp(ctx, g.padStart * 1.5f), 0, dp(ctx, g.rightW), dp(ctx, 2f))
+        rv.setViewLayoutHeight(R.id.shelf_base, g.shelfH, dip)
+        rv.setViewLayoutHeight(R.id.shelf_shade, g.shelfH, dip)
 
         rv.setViewLayoutWidth(R.id.card_hours, g.cardW, dip)
         rv.setViewLayoutWidth(R.id.card_minutes, g.cardW, dip)
+        rv.setViewLayoutHeight(R.id.card_hours, g.cardH, dip)
+        rv.setViewLayoutHeight(R.id.card_minutes, g.cardH, dip)
         rv.setViewLayoutMargin(R.id.card_minutes, RemoteViews.MARGIN_START, g.gap, dip)
         val digit = digitSize(g.cardW, g.cardH, f)
         rv.setTextViewTextSize(R.id.clock_hours, dip, digit)
@@ -136,11 +146,11 @@ object WidgetRenderer {
         rv.setViewLayoutWidth(R.id.moon, moonSize, dip)
         rv.setViewLayoutHeight(R.id.moon, moonSize, dip)
 
-        // --- weather icon (top right) and temperature block below it
-        rv.setViewLayoutWidth(R.id.weather_icon, g.iconW, dip)
-        rv.setViewLayoutHeight(R.id.weather_icon, g.iconSize, dip)
-        rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_TOP, g.iconTop, dip)
-        rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_END, g.iconEnd, dip)
+        // --- weather scene (right half) and temperature block below its clouds
+        rv.setViewLayoutWidth(R.id.weather_icon, g.sceneW, dip)
+        rv.setViewLayoutHeight(R.id.weather_icon, g.sceneH, dip)
+        rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_TOP, g.sceneTop, dip)
+        rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_END, g.sceneEnd, dip)
         rv.setViewLayoutWidth(R.id.temp_block, g.rightW, dip)
         rv.setViewLayoutMargin(R.id.temp_block, RemoteViews.MARGIN_BOTTOM, g.tempBottom, dip)
         // sizes below already include the font scale and are limited by the available space
@@ -183,14 +193,18 @@ object WidgetRenderer {
         return rv
     }
 
-    /** All sizes in dp. Proportions follow the original widget's screenshots. */
+    /**
+     * All sizes in dp. Layout "C": the clock fills the left half, the weather scene the right half;
+     * both stand on one 3D platform. Texts sit above the cards, the temperature below the scene's
+     * clouds, the forecast (if shown) as separate tiles over the full width.
+     */
     internal data class FullGeometry(
         val iw: Float, val hasForecast: Boolean, val bottomH: Float, val stageH: Float,
         val topH: Float, val clockH: Float, val padStart: Float, val padBottom: Float,
-        val cardW: Float, val cardH: Float, val gap: Float, val rightW: Float,
-        val iconSize: Float, val iconW: Float, val iconTop: Float, val iconEnd: Float,
+        val cardW: Float, val cardH: Float, val gap: Float, val halfW: Float, val rightW: Float,
+        val sceneW: Float, val sceneH: Float, val sceneTop: Float, val sceneEnd: Float,
         val tempSize: Float, val hiLoSize: Float, val smallSize: Float, val tempBottom: Float,
-        val cornerW: Float,
+        val cornerW: Float, val shelfH: Float,
     )
 
     internal fun fullGeometry(s: WidgetSettings, size: SizeF, alarmShown: Boolean): FullGeometry {
@@ -198,50 +212,52 @@ object WidgetRenderer {
         val iw = size.width - 8f - 12f
         val ih = size.height - 8f - 2f
         val hasForecast = showsForecastRow(s, size)
-        var bottomH = if (hasForecast) ih * 0.24f else 0f
+        var bottomH = if (hasForecast) ih * 0.25f else 0f
         var stageH = ih - bottomH
-        var topH = stageH * 0.40f
-        var clockH = stageH - topH
         // front edge of the platform below the cards; its ends are the corner tap areas
-        val padBottom = max(clockH * 0.2f, 12f)
-        var cardH = clockH - padBottom
-        // Original: square cards of ~20 % width each, the rest is icon / temperature.
-        // On tall widgets the width limits the cards; surplus height goes to the forecast
-        // row (or the text rows) instead of stretching the cards.
-        val padStart = iw * 0.03f
-        val maxCardH = (iw - padStart - 8f) / 4.2f
-        if (cardH > maxCardH) {
-            val surplus = cardH - maxCardH
-            cardH = maxCardH
-            clockH = cardH + padBottom
+        val padBottom = max(stageH * 0.10f, 12f)
+        var topH = stageH * 0.33f
+        // --- left half: two flip cards side by side, as wide as the half allows
+        val halfW = iw / 2f
+        val padStart = iw * 0.02f
+        val gap = max(3f, iw * 0.012f)
+        val maxCardW = (halfW - padStart - gap - 2f) / 2f
+        val cardH = min(maxCardW, stageH - topH - padBottom)
+        // never narrow towers: on tall widgets the surplus height goes to the forecast tiles / texts
+        val surplus = stageH - topH - padBottom - cardH
+        if (surplus > 0f) {
             if (hasForecast) {
-                bottomH += surplus * 0.6f
+                bottomH += surplus * 0.5f
                 stageH = ih - bottomH
             }
-            topH = stageH - clockH
+            topH = stageH - padBottom - cardH
         }
-        val gap = max(3f, cardH * 0.05f)
-        val cardW = cardH
-        val rightW = iw - padStart - 2 * cardW - gap
-        // weather picture: wide 3:2 scene (up to 1.5x card height) filling the space right of the
-        // cards; its lower part (precipitation) falls onto the platform behind the temperature
-        val iconSize = minOf(cardH * 1.5f, topH + cardH * 0.75f, rightW * 0.95f / WIDE_ASPECT)
-        val iconW = iconSize * WIDE_ASPECT
-        val iconTop = max(0f, topH + cardH * 0.75f - iconSize)
-        val iconEnd = max(0f, (rightW - iconW) / 2f)
-        // temperature block: below the scene content (upper ~80 %); the next alarm (if shown) sits
-        // below it on the platform's front edge, clear of the falling precipitation
+        // cards may be a bit wider than tall (flip-clock look), never slabs
+        val cardW = min(maxCardW, cardH * 1.3f)
+        val clockH = cardH + padBottom
+        val rightW = iw - halfW
+        // --- right half: wide 3:2 scene over the whole half; its lowest ~20 % (precipitation)
+        // reaches onto the platform behind the temperature
         val f = s.fontScale
         val smallSize = (cardH * 0.16f * f).coerceIn(8f, min(16f, max(8f, padBottom * 0.75f)))
         val alarmH = smallSize * 1.3f
         val tempBottom = if (alarmShown) max(0f, (padBottom - alarmH) / 2f) else padBottom * 0.25f
-        val avail = stageH - tempBottom - (iconTop + iconSize * 0.78f) - (if (alarmShown) alarmH else 0f)
-        val tempSize = minOf(cardH * 0.75f * f, avail / 1.2f, rightW / 3.4f).coerceAtLeast(10f)
-        val hiLoSize = (tempSize * 0.33f).coerceIn(8f, 18f)
+        val below = tempBottom + (if (alarmShown) alarmH else 0f)
+        val minTemp = max(14f, cardH * 0.32f)
+        val cardTop = stageH - padBottom - cardH
+        val sceneH = min(rightW * 0.98f / WIDE_ASPECT, (stageH - 2f - below - minTemp * 1.15f) / SCENE_CONTENT).coerceAtLeast(16f)
+        val sceneW = sceneH * WIDE_ASPECT
+        val sceneTop = (cardTop - sceneH * 0.40f).coerceIn(0f, max(0f, stageH - below - minTemp * 1.15f - sceneH * SCENE_CONTENT))
+        val sceneEnd = max(0f, (rightW - sceneW) / 2f)
+        val avail = stageH - below - (sceneTop + sceneH * SCENE_CONTENT)
+        val tempSize = minOf(cardH * 0.72f * f, avail / 1.15f, rightW / 3.4f).coerceAtLeast(10f)
+        val hiLoSize = (tempSize * 0.32f).coerceIn(8f, 18f)
         val cornerW = max(iw * 0.18f, 36f)
+        // platform top at ~42 % of the card height (cards stand on it), front edge = padBottom
+        val shelfH = cardH * 0.58f + padBottom
         return FullGeometry(
-            iw, hasForecast, bottomH, stageH, topH, clockH, padStart, padBottom, cardW, cardH, gap, rightW,
-            iconSize, iconW, iconTop, iconEnd, tempSize, hiLoSize, smallSize, tempBottom, cornerW,
+            iw, hasForecast, bottomH, stageH, topH, clockH, padStart, padBottom, cardW, cardH, gap, halfW, rightW,
+            sceneW, sceneH, sceneTop, sceneEnd, tempSize, hiLoSize, smallSize, tempBottom, cornerW, shelfH,
         )
     }
 
@@ -450,19 +466,30 @@ object WidgetRenderer {
         val snap = st.snapshot
         if (!s.showForecast || snap == null) return
         val tomorrow = snap.localNow(st.now).toLocalDate().plusDays(1)
-        var textSize = (height * 0.25f).coerceIn(8f, 16f) * f
-        var iconSize = (height * 0.62f).coerceIn(14f, 48f)
+        // every day sits on its own translucent tile, so the row stays readable on any wallpaper;
+        // the tile is dark behind light text and light behind dark text
+        val tile = if (Color.luminance(textColor) > 0.45f) R.drawable.forecast_tile_dark
+        else R.drawable.forecast_tile_light
+        val tileH = height - 2 * TILE_MARGIN_V
+        var textSize = (tileH * 0.27f).coerceIn(8f, 16f) * f
+        var iconSize = (tileH * 0.66f).coerceIn(14f, 48f)
         // shrink items (down to a readable minimum) so the configured number of days fits
-        val wanted = textSize * 3.2f + iconSize
+        val wanted = textSize * 3.2f + iconSize + 2 * TILE_MARGIN_H + 6f
         val shrink = (width / (s.forecastDays * wanted)).coerceIn(min(1f, 9f / textSize), 1f)
         textSize *= shrink
         iconSize *= shrink
         val minItemW = wanted * shrink
         val count = min(s.forecastDays, max(1, floor(width / minItemW + 0.01f).toInt()))
+        val dimmed = (textColor and 0x00FFFFFF) or ((Color.alpha(textColor) * 0.68f).roundToInt() shl 24)
         snap.upcomingDays(tomorrow).take(count).forEach { d ->
             val item = RemoteViews(ctx.packageName, R.layout.widget_forecast_day)
+            item.setInt(R.id.fc_root, "setBackgroundResource", tile)
             item.setTextViewText(R.id.fc_day, d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, st.locale).trimEnd('.'))
-            item.setTextViewText(R.id.fc_temps, "${formatTemp(d.tempMax)}/${formatTemp(d.tempMin)}")
+            // "max min" with the minimum slightly dimmed
+            val hi = formatTemp(d.tempMax)
+            val temps = SpannableString("$hi ${formatTemp(d.tempMin)}")
+            temps.setSpan(ForegroundColorSpan(dimmed), hi.length + 1, temps.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            item.setTextViewText(R.id.fc_temps, temps)
             item.setImageViewResource(R.id.fc_icon, WeatherCodes.icon(d.weatherCode, true))
             item.setContentDescription(R.id.fc_icon, ctx.getString(WeatherCodes.description(d.weatherCode)))
             item.setTextViewTextSize(R.id.fc_day, TypedValue.COMPLEX_UNIT_DIP, textSize)

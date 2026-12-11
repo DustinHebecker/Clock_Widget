@@ -24,8 +24,8 @@ android {
         applicationId = "io.github.hebecked.weatherclock"
         minSdk = 31
         targetSdk = 37
-        versionCode = 4
-        versionName = "1.1.2"
+        versionCode = 5
+        versionName = "1.2.0"
     }
 
     signingConfigs {

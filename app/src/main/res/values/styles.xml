@@ -22,11 +22,13 @@
         <item name="android:textColor">#FFFFFFFF</item>
         <item name="android:textSize">12sp</item>
         <item name="android:fontFamily">sans-serif-condensed</item>
-        <!-- strong dark halo (like the original) so white text stays readable on light wallpapers -->
-        <item name="android:shadowColor">#E6000000</item>
+        <!-- strong dark halo (like the original) so white text stays readable on light wallpapers;
+             the only contrast aid: nothing behind the text is blurred or tinted.
+             shadowRadius/Dy are in pixels (~2.5 dp / 0.7 dp on a typical xxhdpi phone). -->
+        <item name="android:shadowColor">#FF000000</item>
         <item name="android:shadowDx">0</item>
-        <item name="android:shadowDy">1</item>
-        <item name="android:shadowRadius">3</item>
+        <item name="android:shadowDy">2</item>
+        <item name="android:shadowRadius">8</item>
         <item name="android:includeFontPadding">false</item>
     </style>
 
@@ -47,8 +49,8 @@
     <style name="WidgetTemp" parent="WidgetText.Bold">
         <item name="android:textSize">34sp</item>
         <item name="android:fontFamily">sans-serif-condensed</item>
-        <item name="android:shadowDy">2</item>
-        <item name="android:shadowRadius">4</item>
+        <item name="android:shadowDy">3</item>
+        <item name="android:shadowRadius">9</item>
     </style>
 
     <style name="WidgetDigits">
