@@ -69,6 +69,8 @@ object WidgetRenderer {
     const val SCENE_CONTENT = 0.78f
     /** Width : height of the right half above which the temperature moves beside the scene. */
     const val FLAT_RATIO = 1.6f
+    /** Narrowest temperature column (dp) beside the scene. */
+    const val MIN_BESIDE_TEMP_W = 64f
     const val FORECAST_MIN_HEIGHT = 140f
     const val FORECAST_MIN_ASPECT = 0.45f
     /** Margins (dp) around each forecast tile, see widget_forecast_day.xml. */
@@ -227,7 +229,7 @@ object WidgetRenderer {
         // flat widget (landscape, foldables): a 3:2 scene below which the temperature fits would leave
         // much of the right half empty, so the temperature moves beside the scene
         val beside = !hasForecast && rightW / stageH > FLAT_RATIO
-        var topH = if (beside) max(stageH * 0.25f, min(28f, stageH * 0.33f)) else stageH * 0.33f
+        var topH = if (beside) max(stageH * 0.30f, min(28f, stageH * 0.33f)) else stageH * 0.33f
         // --- left half: two flip cards side by side, as wide as the half allows
         val padStart = iw * 0.02f
         val gap = max(3f, iw * 0.012f)
@@ -243,7 +245,7 @@ object WidgetRenderer {
             topH = stageH - padBottom - cardH
         }
         // cards may be a bit wider than tall (flip-clock look; on flat widgets more), never slabs
-        val cardW = min(maxCardW, cardH * (if (beside) 1.5f else 1.3f))
+        val cardW = min(maxCardW, cardH * (if (beside) 1.65f else 1.3f))
         val clockH = cardH + padBottom
         // --- right half: wide 3:2 scene over the whole half; its lowest ~20 % (precipitation)
         // reaches onto the platform behind the temperature
@@ -260,22 +262,23 @@ object WidgetRenderer {
         val tempW: Float
         val tempSize: Float
         if (beside) {
-            // scene over the full stage height (at most ~68 % of the half), temperature right of it
-            sceneH = min(stageH - 2f, rightW * 0.68f / WIDE_ASPECT)
-            tempW = rightW - sceneH * WIDE_ASPECT
+            // scene over the full stage height (at most ~68 % of the half), temperature right of it;
+            // the temperature column keeps room for "-12°" plus "↑-10°/↓-18°"
+            tempW = max(MIN_BESIDE_TEMP_W, rightW - min(stageH - 2f, rightW * 0.68f / WIDE_ASPECT) * WIDE_ASPECT)
+            sceneH = (rightW - tempW) / WIDE_ASPECT
             sceneTop = max(0f, (stageH - sceneH) / 2f)
             sceneEnd = tempW
-            tempSize = minOf(cardH * 0.72f * f, tempW / 2.9f, (stageH - below - 2f) / 1.15f).coerceAtLeast(10f)
+            tempSize = minOf(cardH * 0.72f * f, tempFittingWidth(tempW), (stageH - below - 2f) / 1.15f).coerceAtLeast(10f)
         } else {
             sceneH = min(rightW * 0.98f / WIDE_ASPECT, (stageH - 2f - below - minTemp * 1.15f) / SCENE_CONTENT).coerceAtLeast(16f)
             tempW = rightW
             sceneTop = (cardTop - sceneH * 0.40f).coerceIn(0f, max(0f, stageH - below - minTemp * 1.15f - sceneH * SCENE_CONTENT))
             sceneEnd = max(0f, (rightW - sceneH * WIDE_ASPECT) / 2f)
             val avail = stageH - below - (sceneTop + sceneH * SCENE_CONTENT)
-            tempSize = minOf(cardH * 0.72f * f, avail / 1.15f, rightW / 3.4f).coerceAtLeast(10f)
+            tempSize = minOf(cardH * 0.72f * f, avail / 1.15f, rightW / 3.4f, tempFittingWidth(rightW)).coerceAtLeast(10f)
         }
         val sceneW = sceneH * WIDE_ASPECT
-        val hiLoSize = (tempSize * 0.32f).coerceIn(8f, 18f)
+        val hiLoSize = hiLoFor(tempSize)
         val cornerW = max(iw * 0.18f, 36f)
         // platform top at ~42 % of the card height (cards stand on it), front edge = padBottom
         val shelfH = cardH * 0.58f + padBottom
@@ -283,6 +286,18 @@ object WidgetRenderer {
             iw, hasForecast, bottomH, stageH, topH, clockH, padStart, padBottom, cardW, cardH, gap, halfW, rightW,
             sceneW, sceneH, sceneTop, sceneEnd, beside, tempW, tempSize, hiLoSize, smallSize, tempBottom, cornerW, shelfH,
         )
+    }
+
+    private fun hiLoFor(tempSize: Float) = (tempSize * 0.32f).coerceIn(8f, 18f)
+
+    /**
+     * Largest temperature size whose row "-12°" + "↑-10°/↓-18°" (bold condensed, worst case) fits
+     * into [width] dp: "-12°" is ~1.75x, "↑-10°" ~2.3x its font size wide, plus 4 dp margin.
+     */
+    internal fun tempFittingWidth(width: Float): Float {
+        val usable = (width - 4f) / 1.08f
+        val proportional = usable / (1.75f + 2.3f * 0.32f)
+        return if (hiLoFor(proportional) > proportional * 0.32f) (usable - 2.3f * 8f) / 1.75f else proportional
     }
 
     // ------------------------------------------------------------------ compact layout

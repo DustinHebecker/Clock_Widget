@@ -22,7 +22,7 @@ optimiert für Pixel-Geräte. Keine Werbung, kein Tracking, keine Analytics, kei
 3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
    einen Ort manuell suchen.
 
-SHA-256 der APK v1.2.0: `901dd65f5879cbb5fe7d73bbedf5fdd2aa3ff2fdc94c1910362d8a939948ceee`
+SHA-256 der APK v1.2.0: `12f521b8dc3b6f7357e046dfa20c17cea872146124c371442153b2daa9ab8716`
 (gleicher Signaturschlüssel wie v1.0.0, lässt sich also direkt darüber installieren)
 
 ## Funktionen
@@ -80,7 +80,7 @@ Voraussetzungen: JDK 17+ (getestet mit 21) und Android SDK mit Plattform `androi
 * Die Widget-Vorschaubilder entstehen beim Test `WidgetRendererTest.renderPreviews` in `app/build/previews/`.
 * Die Wetterbilder (quadratisch `wx_*`, breite Widget-Szenen `wxw_*`) sind eigene Grafiken: als SVG beschrieben in `tools/weather_art/art.js` und mit `tools/weather_art/render.js` als WebP gerendert (zusammen ~0,9 MB). Die Mondphasen sind Vektorgrafiken aus `tools/generate_icons.py`.
 * Lesbarkeit der Texte über dem Hintergrundbild (Ort, Wetterlage, Datum, Temperatur, Wecker) entsteht ausschließlich über einen kräftigen Textschatten – dahinter wird nichts weichgezeichnet oder abgedunkelt. Einzige Ausnahme sind die Vorhersage-Kacheln, die als eigene Flächen Teil des Designs sind.
-* Flache Größen (rechte Hälfte breiter als 1,6 × Höhe, z. B. Querformat/Foldables): Temperatur steht neben statt unter der Wetterszene, die Karten dürfen breiter werden – so bleiben beide Hälften gefüllt.
+* Flache Größen (rechte Hälfte breiter als 1,6 × Höhe, z. B. Querformat/Foldables): Temperatur steht neben statt unter der Wetterszene, die Karten dürfen breiter werden (bis 1,65 : 1), die Temperaturspalte bleibt mindestens 64 dp breit – so bleiben beide Hälften gefüllt.
 * Update von älteren Versionen: gespeicherte Farben bleiben erhalten. Wer die neue hellgraue Plattform möchte, wählt in den Einstellungen einmal das Design „Klassisch“.
   Die Texte (DE/EN) kommen aus `tools/strings_src.py` (`python3 tools/generate_strings.py app/src/main/res`).
 
@@ -92,7 +92,7 @@ Voraussetzungen: JDK 17+ (getestet mit 21) und Android SDK mit Plattform `androi
 | SDK | minSdk 31 (Android 12), target/compile 37 (Android 17) |
 | Build | Gradle 9.9, AGP 9.5 (eingebautes Kotlin 2.4), R8 mit Ressourcen-Shrinking |
 | Abhängigkeiten | nur AndroidX/Compose und kotlinx-coroutines. Netzwerk über `HttpURLConnection`, JSON über `org.json` (Plattform). |
-| Tests | 37 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen × Datumsformate × Zeitzonenmodi, Layout-Geometrie (Uhr/Wetter je 50 % der Breite, Karten-Seitenverhältnis, Szene füllt die rechte Hälfte, Ecken-Tippflächen, Vorhersage-Regel, Kontrast der Vorhersage-Kacheln, Kartenschattierung, kein Abschneiden des Textschattens; Größen bis 700×150 dp, Schriftgrößen 60–160 %, mit/ohne Wecker), Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
+| Tests | 38 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen × Datumsformate × Zeitzonenmodi, Layout-Geometrie (Uhr/Wetter je 50 % der Breite, Karten-Seitenverhältnis, Szene füllt die rechte Hälfte, Ecken-Tippflächen, Vorhersage-Regel, Kontrast der Vorhersage-Kacheln, Kartenschattierung, kein Abschneiden des Textschattens; Größen bis 700×150 dp, Schriftgrößen 60–160 %, mit/ohne Wecker), Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
 
 ```
 app/src/main/java/io/github/hebecked/weatherclock/

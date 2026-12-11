@@ -177,7 +177,8 @@ class WidgetRendererTest {
     @Test
     fun clockAndWeatherShareTheWidthHalfAndHalf() {
         val probe = listOf(sizes[0], sizes[1], sizes[2], sizes[4], sizes[6], SizeF(320f, 110f), SizeF(300f, 300f),
-            SizeF(400f, 100f), SizeF(400f, 110f), SizeF(600f, 140f), SizeF(700f, 150f), SizeF(700f, 500f))
+            SizeF(400f, 100f), SizeF(400f, 110f), SizeF(500f, 110f), SizeF(600f, 140f), SizeF(700f, 150f), SizeF(700f, 500f),
+            SizeF(320f, 100f), SizeF(360f, 110f))
         for (size in probe) for (withAlarm in listOf(true, false)) for (scale in listOf(0.6f, 1.0f, 1.6f)) {
             val tag = "size $size alarm $withAlarm scale $scale"
             val st = state.copy(nextAlarm = if (withAlarm) alarm else null)
@@ -194,7 +195,7 @@ class WidgetRendererTest {
             val mid = leftIn(stage, v) + half
             // cards: never narrow towers, never flat slabs
             val aspect = card.width.toFloat() / card.height
-            assertTrue("$tag: card aspect $aspect", aspect in 0.95f..1.52f)
+            assertTrue("$tag: card aspect $aspect", aspect in 0.95f..1.67f)
             // the clock fills the left half (no big gap before the middle) ...
             val cardsRight = leftIn(minutes, v) + minutes.width
             val cardsW = cardsRight - leftIn(card, v)
@@ -225,6 +226,32 @@ class WidgetRendererTest {
             assertTrue("$tag: top row in the left half", leftIn(topRow, v) + topRow.width - topRow.paddingEnd <= mid + 1)
             for (id in intArrayOf(R.id.temperature, R.id.location, R.id.date)) {
                 assertTrue("$tag: $id one line", v.findViewById<TextView>(id).lineCount <= 1)
+            }
+        }
+    }
+
+    @Test
+    fun temperatureTextsKeepTheirNaturalWidthInFrost() {
+        // worst case for the width: three-character temperatures with minus signs
+        val frost = state.copy(snapshot = snap.copy(forecast = snap.forecast.copy(
+            current = snap.forecast.current.copy(temperature = -12.0),
+            hourly = snap.forecast.hourly.map { it.copy(temperature = -12.0) },
+            daily = snap.forecast.daily.map { it.copy(tempMax = -10.0, tempMin = -18.0) },
+        )))
+        val probe = listOf(sizes[0], sizes[2], sizes[6], SizeF(310f, 100f), SizeF(330f, 105f), SizeF(360f, 110f),
+            SizeF(400f, 100f), SizeF(420f, 120f), SizeF(500f, 110f), SizeF(600f, 140f), SizeF(700f, 150f))
+        for (size in probe) for (scale in listOf(1.0f, 1.6f)) for (withAlarm in listOf(true, false)) {
+            val v = inflate(WidgetSettings(fontScale = scale), size, frost.copy(nextAlarm = if (withAlarm) alarm else null))
+            for (id in intArrayOf(R.id.temperature, R.id.high_low, R.id.alarm_text)) {
+                val tv = v.findViewById<TextView>(id) ?: continue
+                if (!tv.isShown || tv.text.isNullOrEmpty()) continue
+                val natural = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+                val w = tv.width
+                val h = tv.height
+                tv.measure(natural, natural)
+                val label = "size $size scale $scale alarm $withAlarm id ${ctx.resources.getResourceEntryName(id)} '${tv.text}'"
+                assertTrue("$label: width $w < natural ${tv.measuredWidth}", w >= tv.measuredWidth - 1)
+                assertTrue("$label: height $h < natural ${tv.measuredHeight}", h >= tv.measuredHeight - 1)
             }
         }
     }
