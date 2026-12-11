@@ -62,8 +62,8 @@
     <string name="show_location">Ortsname</string>
     <string name="show_condition">Wetterlage (Text)</string>
     <string name="show_high_low">Heutiges Max. / Min.</string>
-    <string name="show_forecast">Vorhersagezeile</string>
-    <string name="show_forecast_summary">Sichtbar, wenn das Widget mindestens ca. 2 Reihen hoch ist</string>
+    <string name="show_forecast">Vorhersage für die kommenden Tage</string>
+    <string name="show_forecast_summary">Zeile unter der Uhr. Wird bei flacher Widget-Größe automatisch ausgeblendet.</string>
     <string name="forecast_days">Vorhersagetage</string>
     <string name="show_alarm">Nächster Wecker</string>
     <string name="show_moon">Mondphase</string>
@@ -78,7 +78,9 @@
     <string name="minutes_short">%1$d Min.</string>
     <string name="hours_short">%1$d Std.</string>
     <string name="section_clicks">Klickbereiche</string>
-    <string name="clicks_summary">Lege fest, was beim Antippen eines Widget-Bereichs passiert. Die unteren Ecken sind unsichtbare Klickflächen.</string>
+    <string name="clicks_summary">Verknüpfe jeden Bereich mit einer beliebigen installierten App (App-Symbol rechts) oder einer eingebauten Funktion. Die unteren Ecken sind unsichtbare Klickflächen an beiden Enden der Plattform.</string>
+    <string name="pick_app">App wählen</string>
+    <string name="builtin_functions">Eingebaute Funktionen</string>
     <string name="area_hours">Stunden</string>
     <string name="area_minutes">Minuten</string>
     <string name="area_date">Datum</string>
@@ -88,12 +90,12 @@
     <string name="area_bottom_left">Untere linke Ecke</string>
     <string name="area_bottom_right">Untere rechte Ecke</string>
     <string name="action_none">Nichts</string>
-    <string name="action_app">App öffnen…</string>
+    <string name="action_app">Beliebige installierte App…</string>
     <string name="action_app_named">%1$s öffnen</string>
     <string name="app_missing">App nicht installiert (%1$s)</string>
     <string name="action_alarms">Wecker (Uhr-App)</string>
     <string name="action_calendar">Kalender</string>
-    <string name="action_weather">Wetter-, Sonnen- &amp; Monddetails</string>
+    <string name="action_weather">Wetterdetails (Sonne, Mond, alle API-Daten)</string>
     <string name="action_sysinfo">Systeminfo</string>
     <string name="action_settings">Widget-Einstellungen</string>
     <string name="action_refresh">Wetter aktualisieren</string>

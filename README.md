@@ -22,7 +22,7 @@ optimiert für Pixel-Geräte. Keine Werbung, kein Tracking, keine Analytics, kei
 3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
    einen Ort manuell suchen.
 
-SHA-256 der APK v1.1.0: `6ce516457285c14d2cc76f7656fbf73c72b81ec566215eb7ca9d8812e796b28b`
+SHA-256 der APK v1.1.0: `25990a35fe9e9d5d8ef761047e299d80ae41823b7bad64c165a94ae6df6209a1`
 (gleicher Signaturschlüssel wie v1.0.0, lässt sich also direkt darüber installieren)
 
 ## Funktionen
@@ -30,8 +30,8 @@ SHA-256 der APK v1.1.0: `6ce516457285c14d2cc76f7656fbf73c72b81ec566215eb7ca9d881
 | Bereich | Umsetzung |
 |---|---|
 | Uhr | Zwei 3D-Flip-Karten (Stunden/Minuten) auf einer perspektivischen Plattform, 24-h-Format (12 h optional mit AM/PM). Datumsformat wählbar (kurz, lang, numerisch, ISO). Zeitzone: automatisch (Gerät), Zeitzone des Wetterorts oder fest gewählt. Weicht sie vom Gerät ab, erscheint ein UTC-Abzeichen. |
-| Klickbereiche (8) | Stunden, Minuten, Datum, Ort/Wetterlage, Wettersymbol/Temperatur, Vorhersagezeile, **untere linke Ecke** (Standard: Wetter-, Sonnen- und Monddetails), **untere rechte Ecke** (Standard: Einstellungen). Die Ecken sind unsichtbare Tippflächen ohne Symbol. Jeder Bereich kann frei belegt werden mit einer beliebigen App, Wecker, Kalender, Wetterdetails, Systeminfo, Einstellungen, Wetter aktualisieren oder nichts. |
-| Wetter | Ort, Wetterlage, Temperatur, Tages-Max./-Min., grafisches Wettersymbol so hoch wie die Uhrkarten (nach Sonnenuntergang Mond statt Sonne), Vorhersage für 2–6 Tage. Bei flacher Skalierung (Höhe < 140 dp oder Höhe < 45 % der Breite) entfällt die Vorhersagezeile. |
+| Klickbereiche (8) | Stunden, Minuten, Datum, Ort/Wetterlage, Wettersymbol/Temperatur, Vorhersagezeile (Standard: Wetterdetails), **untere linke Ecke** (Standard: Systeminfo), **untere rechte Ecke** (Standard: Einstellungen). Die Ecken sind wie im Original unsichtbare Tippflächen an den Enden der Plattform. Jeder Bereich lässt sich mit einer **beliebigen installierten App** verknüpfen (App-Symbol neben dem Bereich in den Einstellungen, durchsuchbare Liste) oder mit einer eingebauten Funktion: Wecker, Kalender, Wetterdetails, Systeminfo, Einstellungen, Wetter aktualisieren, nichts. |
+| Wetter | Ort, Wetterlage, Temperatur, Tages-Max./-Min., großes Wettersymbol oben rechts wie im Original (ca. 1,3 × Kartenhöhe; nach Sonnenuntergang Mond statt Sonne), darunter Wecker, Temperatur und Max./Min. Vorhersage für 2–6 Tage (Standard 5) über die volle Breite, in den Einstellungen abschaltbar. Bei flacher Skalierung (Höhe < 140 dp oder Höhe < 45 % der Breite) entfällt die Vorhersagezeile automatisch. |
 | Extras wie im Original | nächster Wecker, Mondphase auf der Stundenkarte, Kalenderwoche, Akkustand (optional) |
 | Wetterdetails | Tage antippbar für Details (Niederschlag, Wind, UV, Sonnenzeiten), Koordinaten/Höhe/Zeitzone des Wetterorts, Zugang zur Systeminfo, aktuelle Werte (gefühlt, Feuchte, Wind + Richtung, Böen, Luftdruck, Niederschlag, UV), 24-h-Verlauf, 7-Tage-Vorhersage mit Temperaturbalken, Sonnenauf-/-untergang, Tageslänge, verbleibendes Tageslicht, Mondphase, nächster Voll-/Neumond |
 | Systeminfo | Akku (Stand, Status, Temperatur, Spannung, Zustand, Ladezyklen), RAM, Speicher, Gerät, Android-Version, Sicherheitspatch, CPU, Temperaturstatus, Netzwerk, Laufzeit |
@@ -87,7 +87,7 @@ Voraussetzungen: JDK 17+ (getestet mit 21) und Android SDK mit Plattform `androi
 | SDK | minSdk 31 (Android 12), target/compile 37 (Android 17) |
 | Build | Gradle 9.9, AGP 9.5 (eingebautes Kotlin 2.4), R8 mit Ressourcen-Shrinking |
 | Abhängigkeiten | nur AndroidX/Compose und kotlinx-coroutines. Netzwerk über `HttpURLConnection`, JSON über `org.json` (Plattform). |
-| Tests | 32 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen × Datumsformate × Zeitzonenmodi, Layout-Geometrie (Symbolgröße, Ecken-Tippflächen, Vorhersage-Regel), Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
+| Tests | 32 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen × Datumsformate × Zeitzonenmodi, Layout-Geometrie nach den Proportionen des Originals (quadratische Karten, Symbol oben rechts, Ecken-Tippflächen, Vorhersage-Regel), Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
 
 ```
 app/src/main/java/io/github/hebecked/weatherclock/

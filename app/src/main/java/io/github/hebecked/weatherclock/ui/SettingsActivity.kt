@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
@@ -557,9 +558,16 @@ private fun ClickSection(s: WidgetSettings, update: ((WidgetSettings) -> WidgetS
     Section(stringResource(R.string.section_clicks)) {
         Text(stringResource(R.string.clicks_summary), style = MaterialTheme.typography.bodySmall)
         ClickArea.entries.forEach { area ->
+            val action = s.action(area)
             ListItem(
+                leadingContent = action.component?.takeIf { action.type == ActionType.APP }?.let { cn -> { AppIcon(cn) } },
                 headlineContent = { Text(stringResource(areaName(area))) },
-                supportingContent = { Text(actionLabel(ctx, s.action(area))) },
+                supportingContent = { Text(actionLabel(ctx, action)) },
+                trailingContent = {
+                    IconButton(onClick = { pickingAppFor = area }) {
+                        Icon(Icons.Filled.Apps, contentDescription = stringResource(R.string.pick_app))
+                    }
+                },
                 modifier = Modifier.fillMaxWidth().clickable { editing = area },
             )
         }
@@ -570,7 +578,8 @@ private fun ClickSection(s: WidgetSettings, update: ((WidgetSettings) -> WidgetS
             title = { Text(stringResource(areaName(area))) },
             text = {
                 LazyColumn {
-                    items(ActionType.entries) { type ->
+                    // "any app" first: linking arbitrary apps is the main use case
+                    items(listOf(ActionType.APP) + ActionType.entries.filter { it != ActionType.APP }) { type ->
                         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
                             editing = null
                             if (type == ActionType.APP) pickingAppFor = area

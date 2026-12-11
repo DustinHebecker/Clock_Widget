@@ -28,7 +28,7 @@ class SettingsStoreTest {
         assertTrue(s.use24h)
         assertEquals(ThemePreset.CLASSIC, s.preset)
         assertEquals(ActionType.ALARMS, s.action(ClickArea.HOURS).type)
-        assertEquals(ActionType.WEATHER_DETAILS, s.action(ClickArea.BOTTOM_LEFT).type)
+        assertEquals(ActionType.SYSTEM_INFO, s.action(ClickArea.BOTTOM_LEFT).type)
         assertEquals(ActionType.SETTINGS, s.action(ClickArea.BOTTOM_RIGHT).type)
         assertEquals(ActionType.WEATHER_DETAILS, s.action(ClickArea.WEATHER).type)
     }

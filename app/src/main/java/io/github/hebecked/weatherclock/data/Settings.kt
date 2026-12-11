@@ -88,7 +88,7 @@ data class WidgetSettings(
     val showWeekNumber: Boolean = false,
     val showBattery: Boolean = false,
     val showForecast: Boolean = true,
-    val forecastDays: Int = 4,
+    val forecastDays: Int = 5,
     val showHighLow: Boolean = true,
     val tempUnit: TempUnit = TempUnit.CELSIUS,
     val windUnit: WindUnit = WindUnit.KMH,
@@ -112,7 +112,7 @@ data class WidgetSettings(
             ClickArea.LOCATION to ClickAction(ActionType.REFRESH_WEATHER),
             ClickArea.WEATHER to ClickAction(ActionType.WEATHER_DETAILS),
             ClickArea.FORECAST to ClickAction(ActionType.WEATHER_DETAILS),
-            ClickArea.BOTTOM_LEFT to ClickAction(ActionType.WEATHER_DETAILS),
+            ClickArea.BOTTOM_LEFT to ClickAction(ActionType.SYSTEM_INFO),
             ClickArea.BOTTOM_RIGHT to ClickAction(ActionType.SETTINGS),
         )
 

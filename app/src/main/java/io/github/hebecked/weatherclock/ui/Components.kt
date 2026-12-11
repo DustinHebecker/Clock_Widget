@@ -247,7 +247,7 @@ fun ZonePickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
 }
 
 @Composable
-private fun AppIcon(cn: ComponentName) {
+internal fun AppIcon(cn: ComponentName) {
     val ctx = LocalContext.current
     val px = with(LocalDensity.current) { 36.dp.roundToPx() }
     val bmp by produceState<ImageBitmap?>(null, cn) {

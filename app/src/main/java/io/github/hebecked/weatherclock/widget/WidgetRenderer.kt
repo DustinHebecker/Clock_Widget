@@ -110,66 +110,44 @@ object WidgetRenderer {
         val colors = resolveColors(ctx, s)
         val f = s.fontScale
         val dip = TypedValue.COMPLEX_UNIT_DIP
+        val g = fullGeometry(s, size, st.nextAlarm != null && s.showAlarm)
 
-        // inner area (root padding 4dp, inner padding 6dp horizontally / 2dp top)
-        val iw = size.width - 8f - 12f
-        val ih = size.height - 8f - 2f
-        val hasForecast = showsForecastRow(s, size)
-        val bottomH = if (hasForecast) ih * 0.26f else 0f
-        val rest = ih - bottomH
-        var topH = rest * 0.35f
-        var clockH = rest - topH
-        val padStart = iw * 0.04f
-        // front edge of the platform; without forecast row it doubles as the corner tap strip
-        var padBottom = if (hasForecast) clockH * 0.14f else max(clockH * 0.2f, 14f)
-        // On tall widgets the width limits the clock: two cards (~1 h each), a weather icon
-        // (~1 h) and the temperature (~0.8 h) must fit next to each other. Surplus height
-        // goes to the top row instead of stretching the cards into narrow towers.
-        val maxCardH = (iw - padStart - 8f) / 3.9f
-        if (clockH - padBottom > maxCardH) {
-            clockH = maxCardH + padBottom
-            topH = rest - clockH
-            if (hasForecast) padBottom = clockH * 0.14f
-        }
-
-        // --- clock row geometry
-        rv.setViewLayoutHeight(R.id.clock_row, clockH, dip)
-        val shelfH = clockH * 0.5f
+        // --- stage: text rows + cards, platform behind the cards
+        rv.setViewLayoutHeight(R.id.stage, g.stageH, dip)
+        rv.setViewLayoutHeight(R.id.top_row, g.topH, dip)
+        rv.setViewLayoutHeight(R.id.clock_content, g.clockH, dip)
+        rv.setViewPadding(R.id.clock_content, dp(ctx, g.padStart), 0, 0, dp(ctx, g.padBottom))
+        // the top texts end where the weather icon begins
+        rv.setViewPadding(R.id.top_row, 0, 0, dp(ctx, g.iconEnd + g.iconSize + 2f), dp(ctx, 2f))
+        val shelfH = g.cardH * 0.55f + g.padBottom
         rv.setViewLayoutHeight(R.id.shelf_base, shelfH, dip)
         rv.setViewLayoutHeight(R.id.shelf_shade, shelfH, dip)
-        rv.setViewPadding(R.id.clock_content, dp(ctx, padStart), 0, 0, dp(ctx, padBottom))
-        val cardH = clockH - padBottom
-        val gap = max(3f, cardH * 0.05f)
-        val cardW = min(cardH * 0.98f, (iw * 0.58f - gap) / 2f)
-        rv.setViewLayoutWidth(R.id.card_hours, cardW, dip)
-        rv.setViewLayoutWidth(R.id.card_minutes, cardW, dip)
-        rv.setViewLayoutMargin(R.id.card_minutes, RemoteViews.MARGIN_START, gap, dip)
-        val digit = digitSize(cardW, cardH, f)
+
+        rv.setViewLayoutWidth(R.id.card_hours, g.cardW, dip)
+        rv.setViewLayoutWidth(R.id.card_minutes, g.cardW, dip)
+        rv.setViewLayoutMargin(R.id.card_minutes, RemoteViews.MARGIN_START, g.gap, dip)
+        val digit = digitSize(g.cardW, g.cardH, f)
         rv.setTextViewTextSize(R.id.clock_hours, dip, digit)
         rv.setTextViewTextSize(R.id.clock_minutes, dip, digit)
-        rv.setTextViewTextSize(R.id.ampm, dip, (cardH * 0.13f).coerceIn(7f, 14f))
-        val moonSize = (cardH * 0.17f).coerceIn(8f, 22f)
+        rv.setTextViewTextSize(R.id.ampm, dip, (g.cardH * 0.13f).coerceIn(7f, 14f))
+        val moonSize = (g.cardH * 0.17f).coerceIn(8f, 22f)
         rv.setViewLayoutWidth(R.id.moon, moonSize, dip)
         rv.setViewLayoutHeight(R.id.moon, moonSize, dip)
 
-        // --- weather: icon as tall as a clock card (it must stay inside the clock row:
-        // launchers clip anything drawn outside the widget's view bounds)
-        val weatherW = iw - padStart - 2 * cardW - gap
-        val iconSize = min(cardH, weatherW * 0.58f)
-        rv.setViewLayoutWidth(R.id.weather_icon, iconSize, dip)
-        rv.setViewLayoutHeight(R.id.weather_icon, iconSize, dip)
-        val tempAreaW = weatherW - iconSize
-        val tempSize = min(cardH * 0.5f, tempAreaW * 0.42f).coerceAtLeast(12f) * f
-        rv.setTextViewTextSize(R.id.temperature, dip, tempSize)
-        val smallSize = (tempSize * 0.34f).coerceIn(8f, 18f)
-        rv.setTextViewTextSize(R.id.high_low, dip, smallSize)
-        rv.setTextViewTextSize(R.id.alarm_text, dip, smallSize)
-        rv.setViewLayoutWidth(R.id.alarm_icon, smallSize, dip)
-        rv.setViewLayoutHeight(R.id.alarm_icon, smallSize, dip)
+        // --- weather icon (top right) and temperature block below it
+        rv.setViewLayoutWidth(R.id.weather_icon, g.iconSize, dip)
+        rv.setViewLayoutHeight(R.id.weather_icon, g.iconSize, dip)
+        rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_TOP, g.iconTop, dip)
+        rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_END, g.iconEnd, dip)
+        rv.setViewLayoutWidth(R.id.temp_block, g.rightW, dip)
+        rv.setViewLayoutMargin(R.id.temp_block, RemoteViews.MARGIN_BOTTOM, g.tempBottom, dip)
+        rv.setTextViewTextSize(R.id.temperature, dip, g.tempSize * f)
+        rv.setTextViewTextSize(R.id.high_low, dip, g.hiLoSize * f)
+        rv.setTextViewTextSize(R.id.alarm_text, dip, g.smallSize * f)
+        rv.setViewLayoutWidth(R.id.alarm_icon, g.smallSize, dip)
+        rv.setViewLayoutHeight(R.id.alarm_icon, g.smallSize, dip)
 
-        // --- top row
-        rv.setViewLayoutHeight(R.id.top_row, topH, dip)
-        val locSize = (topH * 0.27f).coerceIn(9f, 22f) * f
+        val locSize = (g.topH * 0.27f).coerceIn(9f, 22f) * f
         rv.setTextViewTextSize(R.id.location, dip, locSize)
         rv.setTextViewTextSize(R.id.condition, dip, locSize * 0.82f)
         rv.setTextViewTextSize(R.id.date, dip, locSize * 0.84f)
@@ -177,31 +155,85 @@ object WidgetRenderer {
             rv.setTextViewTextSize(id, dip, locSize * 0.66f)
         }
 
-        // --- corner hotspots (invisible): bottom row ends with forecast, platform edge without
-        rv.setViewVisibility(R.id.bottom_row, if (hasForecast) View.VISIBLE else View.GONE)
-        if (hasForecast) rv.setViewLayoutHeight(R.id.bottom_row, bottomH, dip)
-        rv.setViewVisibility(R.id.hot_left_edge, if (hasForecast) View.GONE else View.VISIBLE)
-        rv.setViewVisibility(R.id.hot_right_edge, if (hasForecast) View.GONE else View.VISIBLE)
-        val edgeW = iw * 0.3f
+        // --- invisible corner tap areas on the platform's front edge (as in the original)
         for (id in intArrayOf(R.id.hot_left_edge, R.id.hot_right_edge)) {
-            rv.setViewLayoutWidth(id, edgeW, dip)
-            rv.setViewLayoutHeight(id, padBottom, dip)
+            rv.setViewLayoutWidth(id, g.cornerW, dip)
+            rv.setViewLayoutHeight(id, g.padBottom, dip)
         }
-        val cornerW = max(iw * 0.12f, 28f)
-        rv.setViewLayoutWidth(R.id.hot_left, cornerW, dip)
-        rv.setViewLayoutWidth(R.id.hot_right, cornerW, dip)
+
+        // --- forecast row over the full width
+        rv.setViewVisibility(R.id.bottom_row, if (g.hasForecast) View.VISIBLE else View.GONE)
+        if (g.hasForecast) rv.setViewLayoutHeight(R.id.bottom_row, g.bottomH, dip)
 
         applyColors(rv, colors, full = true)
         applyClock(rv, s, st, full = true)
         applyTopInfo(ctx, rv, s, st)
         applyWeather(ctx, rv, s, st, full = true)
-        if (hasForecast) {
-            applyForecast(ctx, rv, s, st, iw - 2 * cornerW, bottomH, f, colors.text)
+        if (g.hasForecast) {
+            applyForecast(ctx, rv, s, st, g.iw, g.bottomH, f, colors.text)
         } else {
             rv.removeAllViews(R.id.forecast_container)
         }
-        applyClicks(ctx, rv, s, st, full = true, hasForecast = hasForecast)
+        applyClicks(ctx, rv, s, st, full = true, hasForecast = g.hasForecast)
         return rv
+    }
+
+    /** All sizes in dp. Proportions follow the original widget's screenshots. */
+    internal data class FullGeometry(
+        val iw: Float, val hasForecast: Boolean, val bottomH: Float, val stageH: Float,
+        val topH: Float, val clockH: Float, val padStart: Float, val padBottom: Float,
+        val cardW: Float, val cardH: Float, val gap: Float, val rightW: Float,
+        val iconSize: Float, val iconTop: Float, val iconEnd: Float,
+        val tempSize: Float, val hiLoSize: Float, val smallSize: Float, val tempBottom: Float,
+        val cornerW: Float,
+    )
+
+    internal fun fullGeometry(s: WidgetSettings, size: SizeF, alarmShown: Boolean): FullGeometry {
+        // inner area (root padding 4dp, column padding 6dp horizontally / 2dp top)
+        val iw = size.width - 8f - 12f
+        val ih = size.height - 8f - 2f
+        val hasForecast = showsForecastRow(s, size)
+        var bottomH = if (hasForecast) ih * 0.24f else 0f
+        var stageH = ih - bottomH
+        var topH = stageH * 0.40f
+        var clockH = stageH - topH
+        // front edge of the platform below the cards; its ends are the corner tap areas
+        val padBottom = max(clockH * 0.2f, 12f)
+        var cardH = clockH - padBottom
+        // Original: square cards of ~20 % width each, the rest is icon / temperature.
+        // On tall widgets the width limits the cards; surplus height goes to the forecast
+        // row (or the text rows) instead of stretching the cards.
+        val padStart = iw * 0.03f
+        val maxCardH = (iw - padStart - 8f) / 4.2f
+        if (cardH > maxCardH) {
+            val surplus = cardH - maxCardH
+            cardH = maxCardH
+            clockH = cardH + padBottom
+            if (hasForecast) {
+                bottomH += surplus * 0.6f
+                stageH = ih - bottomH
+            }
+            topH = stageH - clockH
+        }
+        val gap = max(3f, cardH * 0.05f)
+        val cardW = cardH
+        val rightW = iw - padStart - 2 * cardW - gap
+        // weather icon: ~1.3x card height, from the top edge down into the card row
+        val iconBottom = topH + cardH * 0.4f
+        val iconSize = minOf(cardH * 1.35f, iconBottom, rightW * 0.8f)
+        val iconTop = iconBottom - iconSize
+        val iconEnd = max(0f, (rightW - iconSize) / 2f)
+        // temperature block: between icon and platform front edge (may reach into the edge)
+        val tempBottom = padBottom * 0.25f
+        val smallSize = (cardH * 0.16f).coerceIn(8f, 16f)
+        val avail = clockH - cardH * 0.4f - tempBottom - (if (alarmShown) smallSize * 1.35f else 0f)
+        val tempSize = minOf(cardH * 0.62f, avail / 1.2f, rightW / 3.4f).coerceAtLeast(10f)
+        val hiLoSize = (tempSize * 0.33f).coerceIn(8f, 18f)
+        val cornerW = max(iw * 0.18f, 36f)
+        return FullGeometry(
+            iw, hasForecast, bottomH, stageH, topH, clockH, padStart, padBottom, cardW, cardH, gap, rightW,
+            iconSize, iconTop, iconEnd, tempSize, hiLoSize, smallSize, tempBottom, cornerW,
+        )
     }
 
     // ------------------------------------------------------------------ compact layout
@@ -393,7 +425,7 @@ object WidgetRenderer {
         if (full) {
             val today = snap.today(snap.localNow(st.now).toLocalDate())
             if (s.showHighLow && today != null) {
-                rv.setTextViewText(R.id.high_low, "↑${formatTemp(today.tempMax)} ↓${formatTemp(today.tempMin)}")
+                rv.setTextViewText(R.id.high_low, "↑${formatTemp(today.tempMax)}\n↓${formatTemp(today.tempMin)}")
                 rv.setViewVisibility(R.id.high_low, View.VISIBLE)
             } else rv.setViewVisibility(R.id.high_low, View.GONE)
         }
@@ -439,7 +471,7 @@ object WidgetRenderer {
         }
         bind(R.id.card_hours, ClickArea.HOURS)
         bind(R.id.card_minutes, ClickArea.MINUTES)
-        bind(R.id.weather_block, ClickArea.WEATHER)
+        bind(if (full) R.id.temp_block else R.id.weather_block, ClickArea.WEATHER)
         bind(R.id.weather_icon, ClickArea.WEATHER)
         if (full) {
             bind(R.id.date_block, ClickArea.DATE)
@@ -450,14 +482,9 @@ object WidgetRenderer {
                     ClickActions.pendingIntent(ctx, ClickArea.LOCATION, ClickAction(ActionType.SETTINGS)),
                 )
             } else bind(R.id.location_block, ClickArea.LOCATION)
-            if (hasForecast) {
-                bind(R.id.forecast_container, ClickArea.FORECAST)
-                bind(R.id.hot_left, ClickArea.BOTTOM_LEFT)
-                bind(R.id.hot_right, ClickArea.BOTTOM_RIGHT)
-            } else {
-                bind(R.id.hot_left_edge, ClickArea.BOTTOM_LEFT)
-                bind(R.id.hot_right_edge, ClickArea.BOTTOM_RIGHT)
-            }
+            if (hasForecast) bind(R.id.forecast_container, ClickArea.FORECAST)
+            bind(R.id.hot_left_edge, ClickArea.BOTTOM_LEFT)
+            bind(R.id.hot_right_edge, ClickArea.BOTTOM_RIGHT)
         } else {
             bind(R.id.date, ClickArea.DATE)
         }

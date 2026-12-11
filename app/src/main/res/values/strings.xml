@@ -63,8 +63,8 @@
     <string name="show_location">Location name</string>
     <string name="show_condition">Weather condition</string>
     <string name="show_high_low">Today\'s high / low</string>
-    <string name="show_forecast">Forecast row</string>
-    <string name="show_forecast_summary">Shown when the widget is at least about 2 rows high</string>
+    <string name="show_forecast">Forecast for the coming days</string>
+    <string name="show_forecast_summary">Row below the clock. Hidden automatically when the widget is scaled flat.</string>
     <string name="forecast_days">Forecast days</string>
     <string name="show_alarm">Next alarm</string>
     <string name="show_moon">Moon phase</string>
@@ -83,7 +83,9 @@
     <string name="minutes_short">%1$d min</string>
     <string name="hours_short">%1$d h</string>
     <string name="section_clicks">Tap areas</string>
-    <string name="clicks_summary">Choose what happens when you tap a part of the widget. The bottom corners are invisible tap areas.</string>
+    <string name="clicks_summary">Link every area to any installed app (app symbol on the right) or to a built-in function. The bottom corners are invisible tap areas at both ends of the platform.</string>
+    <string name="pick_app">Choose app</string>
+    <string name="builtin_functions">Built-in functions</string>
     <string name="area_hours">Hours</string>
     <string name="area_minutes">Minutes</string>
     <string name="area_date">Date</string>
@@ -93,12 +95,12 @@
     <string name="area_bottom_left">Bottom left corner</string>
     <string name="area_bottom_right">Bottom right corner</string>
     <string name="action_none">Nothing</string>
-    <string name="action_app">Open app…</string>
+    <string name="action_app">Any installed app…</string>
     <string name="action_app_named">Open %1$s</string>
     <string name="app_missing">App not installed (%1$s)</string>
     <string name="action_alarms">Alarms (clock app)</string>
     <string name="action_calendar">Calendar</string>
-    <string name="action_weather">Weather, sun &amp; moon details</string>
+    <string name="action_weather">Weather details (sun, moon, all API data)</string>
     <string name="action_sysinfo">System info</string>
     <string name="action_settings">Widget settings</string>
     <string name="action_refresh">Refresh weather</string>

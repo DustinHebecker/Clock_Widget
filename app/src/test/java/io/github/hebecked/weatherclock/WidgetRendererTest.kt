@@ -81,6 +81,16 @@ class WidgetRendererTest {
         return y
     }
 
+    private fun leftIn(view: View, root: View): Int {
+        var x = 0
+        var cur: View = view
+        while (cur !== root) {
+            x += cur.left
+            cur = cur.parent as View
+        }
+        return x
+    }
+
     private fun texts(v: View): List<String> = when (v) {
         is TextView -> listOf(v.text.toString())
         is ViewGroup -> (0 until v.childCount).flatMap { texts(v.getChildAt(it)) }
@@ -114,11 +124,13 @@ class WidgetRendererTest {
         assertTrue(all.toString(), all.any { Regex("(KW |W)\\d+").matches(it) })
         assertTrue(all.toString(), all.contains("87%"))
         val forecast = v.findViewById<ViewGroup>(R.id.forecast_container)
-        assertTrue("forecast items: ${forecast.childCount}", forecast.childCount in 2..4)
+        // default: 5 days over the full width (no corner icons any more)
+        assertEquals(5, forecast.childCount)
         assertEquals(View.VISIBLE, v.findViewById<View>(R.id.alarm_block).visibility)
         assertEquals(View.VISIBLE, v.findViewById<View>(R.id.moon).visibility)
         // clickable hotspots
-        for (id in intArrayOf(R.id.card_hours, R.id.card_minutes, R.id.weather_icon, R.id.hot_left, R.id.hot_right, R.id.date_block)) {
+        for (id in intArrayOf(R.id.card_hours, R.id.card_minutes, R.id.weather_icon, R.id.temp_block, R.id.hot_left_edge, R.id.hot_right_edge,
+            R.id.date_block, R.id.location_block, R.id.forecast_container)) {
             assertTrue("clickable $id", v.findViewById<View>(id).hasOnClickListeners())
         }
         // texts must not be clipped horizontally at the default size
@@ -130,8 +142,17 @@ class WidgetRendererTest {
 
     @Test
     fun flatLayoutDropsForecastAndUsesPlatformCorners() {
+        assertEquals(View.VISIBLE, inflate(WidgetSettings(), sizes[0]).findViewById<View>(R.id.bottom_row).visibility)
+        for (size in listOf(sizes[0], sizes[6])) cornersOnPlatformEdge(inflate(WidgetSettings(), size))
         val v = inflate(WidgetSettings(), sizes[6])
         assertEquals(View.GONE, v.findViewById<View>(R.id.bottom_row).visibility)
+        assertFalse(WidgetRenderer.showsForecastRow(WidgetSettings(), sizes[6]))
+        assertTrue(WidgetRenderer.showsForecastRow(WidgetSettings(), sizes[0]))
+        assertFalse(WidgetRenderer.showsForecastRow(WidgetSettings(showForecast = false), sizes[0]))
+        assertEquals(View.GONE, inflate(WidgetSettings(showForecast = false), sizes[0]).findViewById<View>(R.id.bottom_row).visibility)
+    }
+
+    private fun cornersOnPlatformEdge(v: View) {
         for (id in intArrayOf(R.id.hot_left_edge, R.id.hot_right_edge)) {
             val hot = v.findViewById<View>(id)
             assertEquals(View.VISIBLE, hot.visibility)
@@ -145,19 +166,32 @@ class WidgetRendererTest {
         val hotTop = topIn(hot, v)
         assertTrue("card bottom $cardBottom <= hotspot top $hotTop", cardBottom <= hotTop + 1)
         assertTrue("hotspot inside widget", hotTop + hot.height <= v.height)
-        assertFalse(WidgetRenderer.showsForecastRow(WidgetSettings(), sizes[6]))
-        assertTrue(WidgetRenderer.showsForecastRow(WidgetSettings(), sizes[0]))
-        assertFalse(WidgetRenderer.showsForecastRow(WidgetSettings(showForecast = false), sizes[0]))
     }
 
     @Test
-    fun weatherIconIsAboutAsLargeAsTheClockCards() {
+    fun proportionsFollowTheOriginal() {
         for (size in listOf(sizes[0], sizes[1], sizes[4], sizes[6])) {
             val v = inflate(WidgetSettings(), size)
             val icon = v.findViewById<View>(R.id.weather_icon)
             val card = v.findViewById<View>(R.id.card_hours)
+            val minutes = v.findViewById<View>(R.id.card_minutes)
+            val temp = v.findViewById<View>(R.id.temp_block)
+            val topRow = v.findViewById<ViewGroup>(R.id.top_row)
+            // square cards; icon larger than a card (original: ~1.3x)
+            assertEquals("size $size: square cards", card.width.toFloat(), card.height.toFloat(), card.height * 0.05f)
             val ratio = icon.height.toFloat() / card.height
-            assertTrue("size $size: icon/card height ratio $ratio", ratio in 0.85f..1.3f)
+            assertTrue("size $size: icon/card height ratio $ratio", ratio in 1.0f..1.4f)
+            // icon top right: right of the cards, reaching above them
+            assertTrue("size $size: icon right of cards", leftIn(icon, v) >= leftIn(minutes, v) + minutes.width)
+            assertTrue("size $size: icon pops above cards", topIn(icon, v) < topIn(card, v))
+            // temperature below the icon, inside the widget
+            assertTrue("size $size: temp below icon", topIn(temp, v) >= topIn(icon, v) + icon.height * 0.85f)
+            assertTrue("size $size: temp inside", topIn(temp, v) + temp.height <= v.height)
+            // top texts end before the icon
+            assertTrue("size $size: top row clear of icon", leftIn(topRow, v) + topRow.width - topRow.paddingEnd <= leftIn(icon, v))
+            for (id in intArrayOf(R.id.temperature, R.id.location, R.id.date)) {
+                assertTrue("size $size: $id one line", v.findViewById<TextView>(id).lineCount <= 1)
+            }
         }
     }
 
