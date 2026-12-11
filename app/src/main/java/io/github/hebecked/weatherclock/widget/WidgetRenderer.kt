@@ -15,6 +15,8 @@ import io.github.hebecked.weatherclock.data.ActionType
 import io.github.hebecked.weatherclock.data.BackgroundStyle
 import io.github.hebecked.weatherclock.data.ClickAction
 import io.github.hebecked.weatherclock.data.ClickArea
+import io.github.hebecked.weatherclock.data.DateStyle
+import io.github.hebecked.weatherclock.data.TimeZoneMode
 import io.github.hebecked.weatherclock.data.MoonPhase
 import io.github.hebecked.weatherclock.data.ThemePreset
 import io.github.hebecked.weatherclock.data.WeatherCodes
@@ -58,7 +60,8 @@ object WidgetRenderer {
     /** Default size (dp) used when the launcher reports none (roughly a 4x2 widget). */
     val DEFAULT_SIZE = SizeF(320f, 180f)
     const val COMPACT_MAX_HEIGHT = 100f
-    const val FORECAST_MIN_HEIGHT = 150f
+    const val FORECAST_MIN_HEIGHT = 140f
+    const val FORECAST_MIN_ASPECT = 0.45f
 
     fun resolveColors(context: Context, s: WidgetSettings): ResolvedColors {
         fun pct(p: Int) = (p.coerceIn(0, 100) * 255 / 100f).roundToInt()
@@ -98,79 +101,106 @@ object WidgetRenderer {
 
     // ------------------------------------------------------------------ full layout
 
+    /** Forecast row only when the widget is tall enough and not flat (height >= 45 % of width). */
+    fun showsForecastRow(s: WidgetSettings, size: SizeF): Boolean =
+        s.showForecast && size.height >= FORECAST_MIN_HEIGHT && size.height >= size.width * FORECAST_MIN_ASPECT
+
     private fun buildFull(ctx: Context, s: WidgetSettings, st: RenderState, size: SizeF): RemoteViews {
         val rv = RemoteViews(ctx.packageName, R.layout.widget_full)
         val colors = resolveColors(ctx, s)
         val f = s.fontScale
+        val dip = TypedValue.COMPLEX_UNIT_DIP
 
         // inner area (root padding 4dp, inner padding 6dp horizontally / 2dp top)
         val iw = size.width - 8f - 12f
         val ih = size.height - 8f - 2f
-        val hasBottom = size.height >= FORECAST_MIN_HEIGHT
-        val bottomH = if (hasBottom) ih * 0.27f else 0f
+        val hasForecast = showsForecastRow(s, size)
+        val bottomH = if (hasForecast) ih * 0.26f else 0f
         val rest = ih - bottomH
-        val topH = rest * 0.42f
-        val clockH = rest - topH
+        var topH = rest * 0.35f
+        var clockH = rest - topH
+        val padStart = iw * 0.04f
+        // front edge of the platform; without forecast row it doubles as the corner tap strip
+        var padBottom = if (hasForecast) clockH * 0.14f else max(clockH * 0.2f, 14f)
+        // On tall widgets the width limits the clock: two cards (~1 h each), a weather icon
+        // (~1 h) and the temperature (~0.8 h) must fit next to each other. Surplus height
+        // goes to the top row instead of stretching the cards into narrow towers.
+        val maxCardH = (iw - padStart - 8f) / 3.9f
+        if (clockH - padBottom > maxCardH) {
+            clockH = maxCardH + padBottom
+            topH = rest - clockH
+            if (hasForecast) padBottom = clockH * 0.14f
+        }
 
-        // --- top row
-        rv.setViewLayoutHeight(R.id.top_row, topH, TypedValue.COMPLEX_UNIT_DIP)
-        val locSize = (topH * 0.27f).coerceIn(9f, 24f) * f
-        rv.setTextViewTextSize(R.id.location, TypedValue.COMPLEX_UNIT_DIP, locSize)
-        rv.setTextViewTextSize(R.id.condition, TypedValue.COMPLEX_UNIT_DIP, locSize * 0.82f)
-        rv.setTextViewTextSize(R.id.date, TypedValue.COMPLEX_UNIT_DIP, locSize * 0.84f)
-        rv.setTextViewTextSize(R.id.week_badge, TypedValue.COMPLEX_UNIT_DIP, locSize * 0.66f)
-        rv.setTextViewTextSize(R.id.battery_badge, TypedValue.COMPLEX_UNIT_DIP, locSize * 0.66f)
-        val iconSize = min(topH * 1.3f, iw * 0.34f)
-        rv.setViewLayoutWidth(R.id.weather_icon, iconSize, TypedValue.COMPLEX_UNIT_DIP)
-        rv.setViewLayoutMargin(R.id.weather_icon, RemoteViews.MARGIN_BOTTOM, -topH * 0.22f, TypedValue.COMPLEX_UNIT_DIP)
-
-        // --- clock row
-        rv.setViewLayoutHeight(R.id.clock_row, clockH, TypedValue.COMPLEX_UNIT_DIP)
+        // --- clock row geometry
+        rv.setViewLayoutHeight(R.id.clock_row, clockH, dip)
         val shelfH = clockH * 0.5f
-        rv.setViewLayoutHeight(R.id.shelf_base, shelfH, TypedValue.COMPLEX_UNIT_DIP)
-        rv.setViewLayoutHeight(R.id.shelf_shade, shelfH, TypedValue.COMPLEX_UNIT_DIP)
-        val padBottom = clockH * 0.16f
-        val padStart = iw * 0.045f
+        rv.setViewLayoutHeight(R.id.shelf_base, shelfH, dip)
+        rv.setViewLayoutHeight(R.id.shelf_shade, shelfH, dip)
         rv.setViewPadding(R.id.clock_content, dp(ctx, padStart), 0, 0, dp(ctx, padBottom))
         val cardH = clockH - padBottom
         val gap = max(3f, cardH * 0.05f)
-        val cardW = min(cardH * 0.98f, (iw * 0.62f - gap) / 2f)
-        rv.setViewLayoutWidth(R.id.card_hours, cardW, TypedValue.COMPLEX_UNIT_DIP)
-        rv.setViewLayoutWidth(R.id.card_minutes, cardW, TypedValue.COMPLEX_UNIT_DIP)
-        rv.setViewLayoutMargin(R.id.card_minutes, RemoteViews.MARGIN_START, gap, TypedValue.COMPLEX_UNIT_DIP)
+        val cardW = min(cardH * 0.98f, (iw * 0.58f - gap) / 2f)
+        rv.setViewLayoutWidth(R.id.card_hours, cardW, dip)
+        rv.setViewLayoutWidth(R.id.card_minutes, cardW, dip)
+        rv.setViewLayoutMargin(R.id.card_minutes, RemoteViews.MARGIN_START, gap, dip)
         val digit = digitSize(cardW, cardH, f)
-        rv.setTextViewTextSize(R.id.clock_hours, TypedValue.COMPLEX_UNIT_DIP, digit)
-        rv.setTextViewTextSize(R.id.clock_minutes, TypedValue.COMPLEX_UNIT_DIP, digit)
-        val labelSize = (cardH * 0.13f).coerceIn(7f, 14f)
-        rv.setTextViewTextSize(R.id.ampm, TypedValue.COMPLEX_UNIT_DIP, labelSize)
+        rv.setTextViewTextSize(R.id.clock_hours, dip, digit)
+        rv.setTextViewTextSize(R.id.clock_minutes, dip, digit)
+        rv.setTextViewTextSize(R.id.ampm, dip, (cardH * 0.13f).coerceIn(7f, 14f))
         val moonSize = (cardH * 0.17f).coerceIn(8f, 22f)
-        rv.setViewLayoutWidth(R.id.moon, moonSize, TypedValue.COMPLEX_UNIT_DIP)
-        rv.setViewLayoutHeight(R.id.moon, moonSize, TypedValue.COMPLEX_UNIT_DIP)
+        rv.setViewLayoutWidth(R.id.moon, moonSize, dip)
+        rv.setViewLayoutHeight(R.id.moon, moonSize, dip)
 
+        // --- weather: icon as tall as a clock card (it must stay inside the clock row:
+        // launchers clip anything drawn outside the widget's view bounds)
         val weatherW = iw - padStart - 2 * cardW - gap
-        val tempSize = min(clockH * 0.40f, weatherW * 0.36f).coerceAtLeast(12f) * f
-        rv.setTextViewTextSize(R.id.temperature, TypedValue.COMPLEX_UNIT_DIP, tempSize)
-        rv.setTextViewTextSize(R.id.temp_high, TypedValue.COMPLEX_UNIT_DIP, tempSize * 0.36f)
-        rv.setTextViewTextSize(R.id.temp_low, TypedValue.COMPLEX_UNIT_DIP, tempSize * 0.36f)
-        val alarmSize = (tempSize * 0.30f).coerceIn(8f, 16f)
-        rv.setTextViewTextSize(R.id.alarm_text, TypedValue.COMPLEX_UNIT_DIP, alarmSize)
-        rv.setViewLayoutWidth(R.id.alarm_icon, alarmSize, TypedValue.COMPLEX_UNIT_DIP)
-        rv.setViewLayoutHeight(R.id.alarm_icon, alarmSize, TypedValue.COMPLEX_UNIT_DIP)
+        val iconSize = min(cardH, weatherW * 0.58f)
+        rv.setViewLayoutWidth(R.id.weather_icon, iconSize, dip)
+        rv.setViewLayoutHeight(R.id.weather_icon, iconSize, dip)
+        val tempAreaW = weatherW - iconSize
+        val tempSize = min(cardH * 0.5f, tempAreaW * 0.42f).coerceAtLeast(12f) * f
+        rv.setTextViewTextSize(R.id.temperature, dip, tempSize)
+        val smallSize = (tempSize * 0.34f).coerceIn(8f, 18f)
+        rv.setTextViewTextSize(R.id.high_low, dip, smallSize)
+        rv.setTextViewTextSize(R.id.alarm_text, dip, smallSize)
+        rv.setViewLayoutWidth(R.id.alarm_icon, smallSize, dip)
+        rv.setViewLayoutHeight(R.id.alarm_icon, smallSize, dip)
 
-        // --- bottom row
-        val btnSize = if (hasBottom) (bottomH * 0.75f).coerceIn(20f, 40f) else 0f
-        rv.setViewVisibility(R.id.bottom_row, if (hasBottom) View.VISIBLE else View.GONE)
-        rv.setViewLayoutWidth(R.id.btn_left, btnSize, TypedValue.COMPLEX_UNIT_DIP)
-        rv.setViewLayoutWidth(R.id.btn_right, btnSize, TypedValue.COMPLEX_UNIT_DIP)
+        // --- top row
+        rv.setViewLayoutHeight(R.id.top_row, topH, dip)
+        val locSize = (topH * 0.27f).coerceIn(9f, 22f) * f
+        rv.setTextViewTextSize(R.id.location, dip, locSize)
+        rv.setTextViewTextSize(R.id.condition, dip, locSize * 0.82f)
+        rv.setTextViewTextSize(R.id.date, dip, locSize * 0.84f)
+        for (id in intArrayOf(R.id.week_badge, R.id.battery_badge, R.id.zone_badge)) {
+            rv.setTextViewTextSize(id, dip, locSize * 0.66f)
+        }
+
+        // --- corner hotspots (invisible): bottom row ends with forecast, platform edge without
+        rv.setViewVisibility(R.id.bottom_row, if (hasForecast) View.VISIBLE else View.GONE)
+        if (hasForecast) rv.setViewLayoutHeight(R.id.bottom_row, bottomH, dip)
+        rv.setViewVisibility(R.id.hot_left_edge, if (hasForecast) View.GONE else View.VISIBLE)
+        rv.setViewVisibility(R.id.hot_right_edge, if (hasForecast) View.GONE else View.VISIBLE)
+        val edgeW = iw * 0.3f
+        for (id in intArrayOf(R.id.hot_left_edge, R.id.hot_right_edge)) {
+            rv.setViewLayoutWidth(id, edgeW, dip)
+            rv.setViewLayoutHeight(id, padBottom, dip)
+        }
+        val cornerW = max(iw * 0.12f, 28f)
+        rv.setViewLayoutWidth(R.id.hot_left, cornerW, dip)
+        rv.setViewLayoutWidth(R.id.hot_right, cornerW, dip)
 
         applyColors(rv, colors, full = true)
-        applyClock(rv, s, full = true)
+        applyClock(rv, s, st, full = true)
         applyTopInfo(ctx, rv, s, st)
         applyWeather(ctx, rv, s, st, full = true)
-        if (hasBottom) {
-            applyForecast(ctx, rv, s, st, iw - 2 * btnSize, bottomH, f, colors.text)
+        if (hasForecast) {
+            applyForecast(ctx, rv, s, st, iw - 2 * cornerW, bottomH, f, colors.text)
+        } else {
+            rv.removeAllViews(R.id.forecast_container)
         }
-        applyClicks(ctx, rv, s, st, full = true, hasBottom = hasBottom)
+        applyClicks(ctx, rv, s, st, full = true, hasForecast = hasForecast)
         return rv
     }
 
@@ -192,18 +222,18 @@ object WidgetRenderer {
         rv.setTextViewTextSize(R.id.clock_hours, TypedValue.COMPLEX_UNIT_DIP, digit)
         rv.setTextViewTextSize(R.id.clock_minutes, TypedValue.COMPLEX_UNIT_DIP, digit)
         val weatherW = iw - 2 * cardW - gap
-        val icon = min(ih * 0.8f, weatherW * 0.4f)
+        val icon = min(ih * 0.95f, weatherW * 0.45f)
         rv.setViewLayoutWidth(R.id.weather_icon, icon, TypedValue.COMPLEX_UNIT_DIP)
         rv.setViewLayoutHeight(R.id.weather_icon, icon, TypedValue.COMPLEX_UNIT_DIP)
-        val temp = min(ih * 0.40f, weatherW * 0.24f).coerceAtLeast(10f) * f
+        val temp = min(ih * 0.40f, (weatherW - icon) * 0.4f).coerceAtLeast(10f) * f
         rv.setTextViewTextSize(R.id.temperature, TypedValue.COMPLEX_UNIT_DIP, temp)
         rv.setTextViewTextSize(R.id.date, TypedValue.COMPLEX_UNIT_DIP, (temp * 0.38f).coerceAtLeast(8f))
-        rv.setViewVisibility(R.id.date, if (s.showDate && weatherW > 90) View.VISIBLE else View.GONE)
+        rv.setViewVisibility(R.id.date, if (s.showDate && weatherW > 110) View.VISIBLE else View.GONE)
 
         applyColors(rv, colors, full = false)
-        applyClock(rv, s, full = false)
+        applyClock(rv, s, st, full = false)
         applyWeather(ctx, rv, s, st, full = false)
-        applyClicks(ctx, rv, s, st, full = false, hasBottom = false)
+        applyClicks(ctx, rv, s, st, full = false, hasForecast = false)
         return rv
     }
 
@@ -243,17 +273,34 @@ object WidgetRenderer {
             rv.setInt(R.id.shelf_base, "setImageAlpha", c.bgAlpha)
             rv.setInt(R.id.shelf_shade, "setImageAlpha", c.bgAlpha)
             for (id in intArrayOf(R.id.location, R.id.condition, R.id.week_badge, R.id.battery_badge,
-                R.id.temp_high, R.id.temp_low, R.id.alarm_text)) {
+                R.id.zone_badge, R.id.high_low, R.id.alarm_text)) {
                 rv.setTextColor(id, c.text)
             }
             rv.setTextColor(R.id.ampm, c.digit)
-            for (id in intArrayOf(R.id.btn_left, R.id.btn_right, R.id.alarm_icon)) {
-                rv.setInt(id, "setColorFilter", c.text)
-            }
+            rv.setInt(R.id.alarm_icon, "setColorFilter", c.text)
         }
     }
 
-    private fun applyClock(rv: RemoteViews, s: WidgetSettings, full: Boolean) {
+    /** Zone id the clock shows, or null for the device's own (automatic) time zone. */
+    fun displayZoneId(s: WidgetSettings, snap: WeatherSnapshot?): String? = when (s.timeZoneMode) {
+        TimeZoneMode.SYSTEM -> null
+        TimeZoneMode.WEATHER_LOCATION -> snap?.forecast?.timezone?.id
+        TimeZoneMode.CUSTOM -> s.customZone.takeIf { id -> id.isNotBlank() && runCatching { ZoneId.of(id) }.isSuccess }
+    }
+
+    fun datePattern(style: DateStyle, locale: Locale): String =
+        if (style.localized) DateFormat.getBestDateTimePattern(locale, style.skeleton) else style.skeleton
+
+    private fun applyClock(rv: RemoteViews, s: WidgetSettings, st: RenderState, full: Boolean) {
+        val zoneId = displayZoneId(s, st.snapshot)
+        val clocks = if (full) intArrayOf(R.id.clock_hours, R.id.clock_minutes, R.id.ampm, R.id.date)
+        else intArrayOf(R.id.clock_hours, R.id.clock_minutes, R.id.date)
+        for (id in clocks) rv.setString(id, "setTimeZone", zoneId)
+        // the compact layout has little room: fall back to the short style for long dates
+        val style = if (!full && s.dateStyle == DateStyle.LONG) DateStyle.SHORT else s.dateStyle
+        val pattern = datePattern(style, st.locale)
+        rv.setCharSequence(R.id.date, "setFormat24Hour", pattern)
+        rv.setCharSequence(R.id.date, "setFormat12Hour", pattern)
         val hours = if (s.use24h) "HH" else "hh"
         rv.setCharSequence(R.id.clock_hours, "setFormat24Hour", hours)
         rv.setCharSequence(R.id.clock_hours, "setFormat12Hour", hours)
@@ -266,6 +313,7 @@ object WidgetRenderer {
 
     private fun applyTopInfo(ctx: Context, rv: RemoteViews, s: WidgetSettings, st: RenderState) {
         val snap = st.snapshot
+        val shownZone = displayZoneId(s, snap)?.let { ZoneId.of(it) } ?: st.zone
         // location
         val locationText = when {
             snap != null -> snap.locationName.ifBlank { ctx.getString(R.string.unknown_location) }
@@ -287,15 +335,12 @@ object WidgetRenderer {
         rv.setTextViewText(R.id.condition, condition)
         rv.setViewVisibility(R.id.condition, if (s.showCondition && condition.isNotEmpty()) View.VISIBLE else View.GONE)
 
-        // date (TextClock => changes at midnight without any app wake-up)
-        val pattern = DateFormat.getBestDateTimePattern(st.locale, "EEEdMMM")
-        rv.setCharSequence(R.id.date, "setFormat24Hour", pattern)
-        rv.setCharSequence(R.id.date, "setFormat12Hour", pattern)
+        // date (TextClock => changes at midnight without any app wake-up); format set in applyClock
         rv.setViewVisibility(R.id.date_block, if (s.showDate || s.showWeekNumber || s.showBattery) View.VISIBLE else View.GONE)
         rv.setViewVisibility(R.id.date, if (s.showDate) View.VISIBLE else View.GONE)
 
         if (s.showWeekNumber) {
-            val week = st.now.atZone(st.zone).toLocalDate().get(WeekFields.of(st.locale).weekOfWeekBasedYear())
+            val week = st.now.atZone(shownZone).toLocalDate().get(WeekFields.of(st.locale).weekOfWeekBasedYear())
             rv.setTextViewText(R.id.week_badge, ctx.getString(R.string.week_short, week))
             rv.setViewVisibility(R.id.week_badge, View.VISIBLE)
         } else rv.setViewVisibility(R.id.week_badge, View.GONE)
@@ -305,6 +350,15 @@ object WidgetRenderer {
             rv.setTextViewText(R.id.battery_badge, ctx.getString(R.string.battery_percent, battery))
             rv.setViewVisibility(R.id.battery_badge, View.VISIBLE)
         } else rv.setViewVisibility(R.id.battery_badge, View.GONE)
+
+        // badge when the clock shows another time zone than the device
+        val zoneDiffers = shownZone.rules.getOffset(st.now) != st.zone.rules.getOffset(st.now)
+        if (zoneDiffers) {
+            val tz = java.util.TimeZone.getTimeZone(shownZone)
+            rv.setTextViewText(R.id.zone_badge, tz.getDisplayName(tz.inDaylightTime(java.util.Date.from(st.now)), java.util.TimeZone.SHORT, st.locale))
+            rv.setViewVisibility(R.id.zone_badge, View.VISIBLE)
+        } else rv.setViewVisibility(R.id.zone_badge, View.GONE)
+        if (s.showDate || s.showWeekNumber || s.showBattery || zoneDiffers) rv.setViewVisibility(R.id.date_block, View.VISIBLE)
 
         // next alarm on the platform
         val alarm = st.nextAlarm
@@ -339,8 +393,7 @@ object WidgetRenderer {
         if (full) {
             val today = snap.today(snap.localNow(st.now).toLocalDate())
             if (s.showHighLow && today != null) {
-                rv.setTextViewText(R.id.temp_high, formatTemp(today.tempMax))
-                rv.setTextViewText(R.id.temp_low, formatTemp(today.tempMin))
+                rv.setTextViewText(R.id.high_low, "↑${formatTemp(today.tempMax)} ↓${formatTemp(today.tempMin)}")
                 rv.setViewVisibility(R.id.high_low, View.VISIBLE)
             } else rv.setViewVisibility(R.id.high_low, View.GONE)
         }
@@ -355,10 +408,15 @@ object WidgetRenderer {
         val snap = st.snapshot
         if (!s.showForecast || snap == null) return
         val tomorrow = snap.localNow(st.now).toLocalDate().plusDays(1)
-        val textSize = (height * 0.25f).coerceIn(8f, 16f) * f
-        val iconSize = (height * 0.62f).coerceIn(14f, 48f)
-        val minItemW = textSize * 3.2f + iconSize
-        val count = min(s.forecastDays, max(1, floor(width / minItemW).toInt()))
+        var textSize = (height * 0.25f).coerceIn(8f, 16f) * f
+        var iconSize = (height * 0.62f).coerceIn(14f, 48f)
+        // shrink items (down to a readable minimum) so the configured number of days fits
+        val wanted = textSize * 3.2f + iconSize
+        val shrink = (width / (s.forecastDays * wanted)).coerceIn(min(1f, 9f / textSize), 1f)
+        textSize *= shrink
+        iconSize *= shrink
+        val minItemW = wanted * shrink
+        val count = min(s.forecastDays, max(1, floor(width / minItemW + 0.01f).toInt()))
         snap.upcomingDays(tomorrow).take(count).forEach { d ->
             val item = RemoteViews(ctx.packageName, R.layout.widget_forecast_day)
             item.setTextViewText(R.id.fc_day, d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, st.locale).trimEnd('.'))
@@ -375,7 +433,7 @@ object WidgetRenderer {
         }
     }
 
-    private fun applyClicks(ctx: Context, rv: RemoteViews, s: WidgetSettings, st: RenderState, full: Boolean, hasBottom: Boolean) {
+    private fun applyClicks(ctx: Context, rv: RemoteViews, s: WidgetSettings, st: RenderState, full: Boolean, hasForecast: Boolean) {
         fun bind(@IdRes id: Int, area: ClickArea) {
             rv.setOnClickPendingIntent(id, ClickActions.pendingIntent(ctx, area, s.action(area)))
         }
@@ -392,10 +450,13 @@ object WidgetRenderer {
                     ClickActions.pendingIntent(ctx, ClickArea.LOCATION, ClickAction(ActionType.SETTINGS)),
                 )
             } else bind(R.id.location_block, ClickArea.LOCATION)
-            if (hasBottom) {
+            if (hasForecast) {
                 bind(R.id.forecast_container, ClickArea.FORECAST)
-                bind(R.id.btn_left, ClickArea.BOTTOM_LEFT)
-                bind(R.id.btn_right, ClickArea.BOTTOM_RIGHT)
+                bind(R.id.hot_left, ClickArea.BOTTOM_LEFT)
+                bind(R.id.hot_right, ClickArea.BOTTOM_RIGHT)
+            } else {
+                bind(R.id.hot_left_edge, ClickArea.BOTTOM_LEFT)
+                bind(R.id.hot_right_edge, ClickArea.BOTTOM_RIGHT)
             }
         } else {
             bind(R.id.date, ClickArea.DATE)

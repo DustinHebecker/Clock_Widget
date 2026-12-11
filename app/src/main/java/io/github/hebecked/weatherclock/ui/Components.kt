@@ -213,6 +213,39 @@ fun AppPickerDialog(onDismiss: () -> Unit, onPick: (ComponentName) -> Unit) {
     )
 }
 
+/** Searchable list of all IANA time zones with their current UTC offset. */
+@Composable
+fun ZonePickerDialog(onDismiss: () -> Unit, onPick: (String) -> Unit) {
+    val zones = remember {
+        val now = java.time.Instant.now()
+        java.time.ZoneId.getAvailableZoneIds()
+            .filter { it.contains('/') && !it.startsWith("Etc/") && !it.startsWith("SystemV/") }
+            .map { id -> id to java.time.ZoneId.of(id).rules.getOffset(now) }
+            .sortedWith(compareBy({ it.second.totalSeconds }, { it.first }))
+    }
+    var filter by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.choose_zone)) },
+        text = {
+            Column {
+                OutlinedTextField(value = filter, onValueChange = { filter = it }, singleLine = true,
+                    label = { Text(stringResource(R.string.filter)) }, modifier = Modifier.fillMaxWidth())
+                LazyColumn(Modifier.heightIn(max = 420.dp)) {
+                    val shown = zones.filter { (id, _) -> id.replace('_', ' ').contains(filter.trim(), ignoreCase = true) }
+                    items(shown, key = { it.first }) { (id, offset) ->
+                        Row(Modifier.fillMaxWidth().clickable { onPick(id) }.padding(vertical = 10.dp)) {
+                            Text(id.replace('_', ' '), Modifier.weight(1f))
+                            Text("UTC${if (offset.totalSeconds == 0) "" else offset.id}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
+    )
+}
+
 @Composable
 private fun AppIcon(cn: ComponentName) {
     val ctx = LocalContext.current

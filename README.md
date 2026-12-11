@@ -10,25 +10,30 @@ optimiert für Pixel-Geräte. Keine Werbung, kein Tracking, keine Analytics, kei
 |---|---|---|
 | ![](docs/preview_dark_4x2.png) | ![](docs/preview_light_4x2.png) | ![](docs/preview_compact_4x1.png) |
 
+| Flach (5×2, ohne Vorhersage) | Groß (4×3) |
+|---|---|
+| ![](docs/preview_flat_5x2.png) | ![](docs/preview_large_4x3.png) |
+
 ## Installation
 
-1. `dist/WeatherClock-1.0.0.apk` auf das Telefon laden und öffnen.
+1. `dist/WeatherClock-1.1.0.apk` auf das Telefon laden und öffnen.
    Beim ersten Mal fragt Android, ob der Browser/Dateimanager Apps installieren darf. Das musst du erlauben.
 2. Homescreen lange drücken → **Widgets** → **Wetteruhr** → „3D-Wetteruhr“ (Standard 4×2) platzieren.
 3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
    einen Ort manuell suchen.
 
-SHA-256 der APK v1.0.0: `febb67122fd0d527d9e45444da0de01e35b2f498a6674dc369fd13edaa4eb79b`
+SHA-256 der APK v1.1.0: `6ce516457285c14d2cc76f7656fbf73c72b81ec566215eb7ca9d8812e796b28b`
+(gleicher Signaturschlüssel wie v1.0.0, lässt sich also direkt darüber installieren)
 
 ## Funktionen
 
 | Bereich | Umsetzung |
 |---|---|
-| Uhr | Zwei 3D-Flip-Karten (Stunden/Minuten) auf einer perspektivischen Plattform, 24-h-Format (12 h optional mit AM/PM) |
-| Klickbereiche | Stunden, Minuten, Datum, Ort/Wetterlage, Wettersymbol/Temperatur, Vorhersagezeile, unten links (ⓘ), unten rechts (⚙). Jeder Bereich kann frei belegt werden mit einer beliebigen App, Wecker, Kalender, Wetterdetails, Systeminfo, Einstellungen, Wetter aktualisieren oder nichts. |
-| Wetter | Ort, Wetterlage, Temperatur, Tages-Max./-Min., grafisches Wettersymbol (nach Sonnenuntergang Mond statt Sonne), Vorhersage für 2–6 Tage |
+| Uhr | Zwei 3D-Flip-Karten (Stunden/Minuten) auf einer perspektivischen Plattform, 24-h-Format (12 h optional mit AM/PM). Datumsformat wählbar (kurz, lang, numerisch, ISO). Zeitzone: automatisch (Gerät), Zeitzone des Wetterorts oder fest gewählt. Weicht sie vom Gerät ab, erscheint ein UTC-Abzeichen. |
+| Klickbereiche (8) | Stunden, Minuten, Datum, Ort/Wetterlage, Wettersymbol/Temperatur, Vorhersagezeile, **untere linke Ecke** (Standard: Wetter-, Sonnen- und Monddetails), **untere rechte Ecke** (Standard: Einstellungen). Die Ecken sind unsichtbare Tippflächen ohne Symbol. Jeder Bereich kann frei belegt werden mit einer beliebigen App, Wecker, Kalender, Wetterdetails, Systeminfo, Einstellungen, Wetter aktualisieren oder nichts. |
+| Wetter | Ort, Wetterlage, Temperatur, Tages-Max./-Min., grafisches Wettersymbol so hoch wie die Uhrkarten (nach Sonnenuntergang Mond statt Sonne), Vorhersage für 2–6 Tage. Bei flacher Skalierung (Höhe < 140 dp oder Höhe < 45 % der Breite) entfällt die Vorhersagezeile. |
 | Extras wie im Original | nächster Wecker, Mondphase auf der Stundenkarte, Kalenderwoche, Akkustand (optional) |
-| Wetterdetails | aktuelle Werte (gefühlt, Feuchte, Wind + Richtung, Böen, Luftdruck, Niederschlag, UV), 24-h-Verlauf, 7-Tage-Vorhersage mit Temperaturbalken, Sonnenauf-/-untergang, Tageslänge, verbleibendes Tageslicht, Mondphase, nächster Voll-/Neumond |
+| Wetterdetails | Tage antippbar für Details (Niederschlag, Wind, UV, Sonnenzeiten), Koordinaten/Höhe/Zeitzone des Wetterorts, Zugang zur Systeminfo, aktuelle Werte (gefühlt, Feuchte, Wind + Richtung, Böen, Luftdruck, Niederschlag, UV), 24-h-Verlauf, 7-Tage-Vorhersage mit Temperaturbalken, Sonnenauf-/-untergang, Tageslänge, verbleibendes Tageslicht, Mondphase, nächster Voll-/Neumond |
 | Systeminfo | Akku (Stand, Status, Temperatur, Spannung, Zustand, Ladezyklen), RAM, Speicher, Gerät, Android-Version, Sicherheitspatch, CPU, Temperaturstatus, Netzwerk, Laufzeit |
 | Konfiguration | Designs (Klassisch, Dunkel, Hell, Glas, Material You, Eigene), Farben für Karten/Ziffern/Text/Hintergrund (HSV-Picker + Hex), Hintergrundstil (3D-Plattform/Fläche/keiner), Deckkraft für Hintergrund und Karten, Schriftgröße 60–160 %, Inhalte ein/aus, °C/°F, Windeinheit, Aktualisierungsintervall. Eine Live-Vorschau zeigt das echte Widget. |
 | Standort | automatisch (ungefährer Standort) oder manuell per Ortssuche (Open-Meteo Geocoding) |
@@ -82,7 +87,7 @@ Voraussetzungen: JDK 17+ (getestet mit 21) und Android SDK mit Plattform `androi
 | SDK | minSdk 31 (Android 12), target/compile 37 (Android 17) |
 | Build | Gradle 9.9, AGP 9.5 (eingebautes Kotlin 2.4), R8 mit Ressourcen-Shrinking |
 | Abhängigkeiten | nur AndroidX/Compose und kotlinx-coroutines. Netzwerk über `HttpURLConnection`, JSON über `org.json` (Plattform). |
-| Tests | 29 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen, Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
+| Tests | 32 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen × Datumsformate × Zeitzonenmodi, Layout-Geometrie (Symbolgröße, Ecken-Tippflächen, Vorhersage-Regel), Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
 
 ```
 app/src/main/java/io/github/hebecked/weatherclock/

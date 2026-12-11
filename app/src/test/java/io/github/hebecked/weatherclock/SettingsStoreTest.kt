@@ -28,7 +28,7 @@ class SettingsStoreTest {
         assertTrue(s.use24h)
         assertEquals(ThemePreset.CLASSIC, s.preset)
         assertEquals(ActionType.ALARMS, s.action(ClickArea.HOURS).type)
-        assertEquals(ActionType.SYSTEM_INFO, s.action(ClickArea.BOTTOM_LEFT).type)
+        assertEquals(ActionType.WEATHER_DETAILS, s.action(ClickArea.BOTTOM_LEFT).type)
         assertEquals(ActionType.SETTINGS, s.action(ClickArea.BOTTOM_RIGHT).type)
         assertEquals(ActionType.WEATHER_DETAILS, s.action(ClickArea.WEATHER).type)
     }
@@ -40,6 +40,8 @@ class SettingsStoreTest {
             preset = ThemePreset.CUSTOM, cardColor = 0xFF123456.toInt(), backgroundStyle = BackgroundStyle.PANEL,
             backgroundOpacity = 33, cardOpacity = 66, fontScale = 1.3f, use24h = false, showWeekNumber = true,
             showBattery = true, forecastDays = 5, tempUnit = TempUnit.FAHRENHEIT, locationMode = LocationMode.MANUAL,
+            dateStyle = io.github.hebecked.weatherclock.data.DateStyle.ISO,
+            timeZoneMode = io.github.hebecked.weatherclock.data.TimeZoneMode.CUSTOM, customZone = "Asia/Tokyo",
             manualName = "Hamburg", manualLat = 53.55, manualLon = 9.99, updateIntervalMin = 120,
             actions = WidgetSettings.DEFAULT_ACTIONS + (ClickArea.MINUTES to ClickAction(ActionType.APP, app)),
         )

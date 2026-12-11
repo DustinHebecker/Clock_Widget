@@ -8,6 +8,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
@@ -40,6 +42,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -85,6 +88,7 @@ class WeatherDetailActivity : ComponentActivity() {
                     onBack = { finish() },
                     onRefresh = { refresh() },
                     onSettings = { startActivity(Intent(this, SettingsActivity::class.java)) },
+                    onSystemInfo = { startActivity(Intent(this, SystemInfoActivity::class.java)) },
                 )
             }
         }
@@ -112,7 +116,7 @@ class WeatherDetailActivity : ComponentActivity() {
 @Composable
 private fun DetailScreen(
     snap: WeatherSnapshot?, loading: Boolean, error: String?,
-    onBack: () -> Unit, onRefresh: () -> Unit, onSettings: () -> Unit,
+    onBack: () -> Unit, onRefresh: () -> Unit, onSettings: () -> Unit, onSystemInfo: () -> Unit,
 ) {
     Scaffold(topBar = {
         TopAppBar(
@@ -121,6 +125,7 @@ private fun DetailScreen(
             actions = {
                 if (loading) CircularProgressIndicator(Modifier.padding(12.dp).size(24.dp), strokeWidth = 2.dp)
                 else IconButton(onClick = onRefresh) { Icon(Icons.Default.Refresh, stringResource(R.string.refresh_weather)) }
+                IconButton(onClick = onSystemInfo) { Icon(Icons.Default.Info, stringResource(R.string.system_info)) }
                 IconButton(onClick = onSettings) { Icon(Icons.Default.Settings, stringResource(R.string.settings)) }
             },
         )
@@ -140,6 +145,7 @@ private fun DetailScreen(
             item { HourlyCard(snap, now) }
             item { DailyCard(snap, now) }
             item { SunMoonCard(snap, now) }
+            item { LocationCard(snap) }
             item {
                 Text(
                     stringResource(R.string.attribution) + " · " + stringResource(
@@ -229,7 +235,14 @@ private fun DailyCard(snap: WeatherSnapshot, now: Instant) {
     Card(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(stringResource(R.string.next_days), style = MaterialTheme.typography.titleSmall)
-            days.forEachIndexed { i, d -> DayRow(d, i == 0, lo, hi) }
+            Text(stringResource(R.string.tap_for_details), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            days.forEachIndexed { i, d ->
+                var open by remember { mutableStateOf(false) }
+                Column(Modifier.clickable { open = !open }) {
+                    DayRow(d, i == 0, lo, hi)
+                    if (open) DayDetails(d, snap)
+                }
+            }
         }
     }
 }
@@ -256,6 +269,53 @@ private fun DayRow(d: DailyWeather, isToday: Boolean, lo: Double, hi: Double) {
             }
         }
         Text(Format.temp(d.tempMax), Modifier.width(40.dp).padding(start = 6.dp), fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun DayDetails(d: DailyWeather, snap: WeatherSnapshot) {
+    val timeFmt = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+    val wind = stringResource(Format.windUnitRes(snap.windUnit))
+    val items = listOfNotNull(
+        stringResource(WeatherCodes.description(d.weatherCode)) to "",
+        d.precipitationSum?.let { stringResource(R.string.precipitation) to "%.1f mm".format(it) + (d.precipitationProbability?.let { p -> " ($p %)" } ?: "") },
+        d.windSpeedMax?.let { stringResource(R.string.wind_max) to "${it.roundToInt()} $wind" },
+        d.uvIndexMax?.let { stringResource(R.string.uv_index) to "%.0f".format(it) },
+        d.sunrise?.let { stringResource(R.string.sunrise) to timeFmt.format(it) },
+        d.sunset?.let { stringResource(R.string.sunset) to timeFmt.format(it) },
+        d.daylightSeconds?.let { sec -> stringResource(R.string.day_length, (sec / 3600).toInt(), ((sec % 3600) / 60).toInt()) to "" },
+    )
+    Column(
+        Modifier.fillMaxWidth().padding(start = 52.dp, top = 2.dp, bottom = 8.dp)
+            .clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(10.dp),
+    ) {
+        items.forEach { (k, v) ->
+            Row(Modifier.fillMaxWidth()) {
+                Text(k, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                if (v.isNotEmpty()) Text(v, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+            }
+        }
+    }
+}
+
+@Composable
+private fun LocationCard(snap: WeatherSnapshot) {
+    val f = snap.forecast
+    Card(Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp)) {
+            Text(stringResource(R.string.location_details), style = MaterialTheme.typography.titleSmall)
+            Text(snap.locationName, style = MaterialTheme.typography.bodyLarge)
+            Text(
+                stringResource(
+                    R.string.coords_line,
+                    "%.4f°, %.4f°".format(f.latitude, f.longitude),
+                    f.elevation?.roundToInt()?.toString() ?: "–",
+                    f.timezone.id,
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
     }
 }
 

@@ -51,12 +51,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -69,6 +71,9 @@ import io.github.hebecked.weatherclock.data.ActionType
 import io.github.hebecked.weatherclock.data.BackgroundStyle
 import io.github.hebecked.weatherclock.data.ClickAction
 import io.github.hebecked.weatherclock.data.ClickArea
+import io.github.hebecked.weatherclock.data.DateStyle
+import io.github.hebecked.weatherclock.data.TimeZoneMode
+import io.github.hebecked.weatherclock.widget.WidgetRenderer
 import io.github.hebecked.weatherclock.data.GeoResult
 import io.github.hebecked.weatherclock.data.LocationMode
 import io.github.hebecked.weatherclock.data.LocationProvider
@@ -204,6 +209,7 @@ private fun SettingsScreen(
         ) {
             item { WidgetPreview(s, RefreshState.version.intValue) }
             item { LocationSection(s, ::update) }
+            item { ClockSection(s, ::update) }
             item { AppearanceSection(s, ::update) }
             item { ContentSection(s, ::update) }
             item { WeatherSection(s, ::update) }
@@ -245,7 +251,7 @@ fun <T> ChipRow(options: List<T>, selected: T, label: @Composable (T) -> String,
 
 @Composable
 fun LabeledSlider(label: String, value: Float, range: ClosedFloatingPointRange<Float>, steps: Int = 0, display: (Float) -> String, onChange: (Float) -> Unit) {
-    var local by remember(value) { mutableStateOf(value) }
+    var local by remember(value) { mutableFloatStateOf(value) }
     Column {
         Row {
             Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
@@ -419,7 +425,6 @@ private fun AppearanceSection(s: WidgetSettings, update: ((WidgetSettings) -> Wi
         LabeledSlider(stringResource(R.string.font_size), s.fontScale, 0.6f..1.6f, steps = 9, display = { "${(it * 100).roundToInt()} %" }) { v ->
             update { it.copy(fontScale = (v * 10).roundToInt() / 10f) }
         }
-        SwitchRow(stringResource(R.string.use_24h), s.use24h) { v -> update { it.copy(use24h = v) } }
     }
     editing?.let { target ->
         ColorPickerDialog(
@@ -454,6 +459,53 @@ fun styleName(s: BackgroundStyle) = when (s) {
     BackgroundStyle.SHELF -> R.string.style_shelf
     BackgroundStyle.PANEL -> R.string.style_panel
     BackgroundStyle.NONE -> R.string.style_none
+}
+
+// ----------------------------------------------------------------------------- clock & date
+
+@Composable
+private fun ClockSection(s: WidgetSettings, update: ((WidgetSettings) -> WidgetSettings) -> Unit) {
+    val ctx = LocalContext.current
+    var pickingZone by remember { mutableStateOf(false) }
+    val locale = LocalConfiguration.current.locales[0]
+    Section(stringResource(R.string.section_clock)) {
+        SwitchRow(stringResource(R.string.use_24h), s.use24h) { v -> update { it.copy(use24h = v) } }
+        Text(stringResource(R.string.date_format), style = MaterialTheme.typography.labelLarge)
+        val now = remember { java.util.Date() }
+        ChipRow(DateStyle.entries, s.dateStyle, { style ->
+            android.text.format.DateFormat.format(WidgetRenderer.datePattern(style, locale), now).toString()
+        }) { st -> update { it.copy(dateStyle = st) } }
+        Text(stringResource(R.string.time_zone), style = MaterialTheme.typography.labelLarge)
+        TimeZoneMode.entries.forEach { mode ->
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth().clickable {
+                if (mode == TimeZoneMode.CUSTOM) pickingZone = true
+                else update { it.copy(timeZoneMode = mode) }
+            }) {
+                RadioButton(selected = s.timeZoneMode == mode, onClick = null)
+                Column(Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp)) {
+                    Text(stringResource(zoneModeName(mode)))
+                    val detail = when (mode) {
+                        TimeZoneMode.SYSTEM -> java.util.TimeZone.getDefault().id
+                        TimeZoneMode.WEATHER_LOCATION -> WeatherCache(ctx).load()?.forecast?.timezone?.id ?: "–"
+                        TimeZoneMode.CUSTOM -> s.customZone.ifBlank { stringResource(R.string.choose_zone) }
+                    }
+                    Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+    if (pickingZone) {
+        ZonePickerDialog(onDismiss = { pickingZone = false }) { id ->
+            pickingZone = false
+            update { it.copy(timeZoneMode = TimeZoneMode.CUSTOM, customZone = id) }
+        }
+    }
+}
+
+fun zoneModeName(m: TimeZoneMode) = when (m) {
+    TimeZoneMode.SYSTEM -> R.string.tz_system
+    TimeZoneMode.WEATHER_LOCATION -> R.string.tz_weather
+    TimeZoneMode.CUSTOM -> R.string.tz_custom
 }
 
 // ----------------------------------------------------------------------------- content

@@ -55,6 +55,7 @@ class WidgetRendererTest {
         SizeF(320f, 75f),  // 4x1 compact
         SizeF(400f, 320f), // 4x3+
         SizeF(180f, 60f),  // smallest
+        SizeF(420f, 160f), // flat 5x2 / landscape -> no forecast row
     )
 
     private fun inflate(s: WidgetSettings, size: SizeF, st: RenderState = state): View {
@@ -68,6 +69,16 @@ class WidgetRendererTest {
         parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
         parent.layout(0, 0, w, h)
         return view
+    }
+
+    private fun topIn(view: View, root: View): Int {
+        var y = 0
+        var cur: View = view
+        while (cur !== root) {
+            y += cur.top
+            cur = cur.parent as View
+        }
+        return y
     }
 
     private fun texts(v: View): List<String> = when (v) {
@@ -87,6 +98,9 @@ class WidgetRendererTest {
             for (size in sizes) inflate(s, size)
         }
         for (style in BackgroundStyle.entries) inflate(WidgetSettings(backgroundStyle = style), sizes[0])
+        for (style in io.github.hebecked.weatherclock.data.DateStyle.entries) for (size in sizes) inflate(WidgetSettings(dateStyle = style), size)
+        for (mode in io.github.hebecked.weatherclock.data.TimeZoneMode.entries) inflate(WidgetSettings(timeZoneMode = mode, customZone = "America/New_York"), sizes[0])
+        inflate(WidgetSettings(timeZoneMode = io.github.hebecked.weatherclock.data.TimeZoneMode.CUSTOM, customZone = "Not/AZone"), sizes[0])
         for (scale in listOf(0.6f, 1.6f)) for (size in sizes) inflate(WidgetSettings(fontScale = scale, use24h = false, showWeekNumber = true, showBattery = true), size)
     }
 
@@ -104,7 +118,7 @@ class WidgetRendererTest {
         assertEquals(View.VISIBLE, v.findViewById<View>(R.id.alarm_block).visibility)
         assertEquals(View.VISIBLE, v.findViewById<View>(R.id.moon).visibility)
         // clickable hotspots
-        for (id in intArrayOf(R.id.card_hours, R.id.card_minutes, R.id.weather_icon, R.id.btn_left, R.id.btn_right, R.id.date_block)) {
+        for (id in intArrayOf(R.id.card_hours, R.id.card_minutes, R.id.weather_icon, R.id.hot_left, R.id.hot_right, R.id.date_block)) {
             assertTrue("clickable $id", v.findViewById<View>(id).hasOnClickListeners())
         }
         // texts must not be clipped horizontally at the default size
@@ -112,6 +126,51 @@ class WidgetRendererTest {
             val tv = v.findViewById<TextView>(id)
             assertTrue("$id has ${tv.lineCount} lines", tv.lineCount <= 1)
         }
+    }
+
+    @Test
+    fun flatLayoutDropsForecastAndUsesPlatformCorners() {
+        val v = inflate(WidgetSettings(), sizes[6])
+        assertEquals(View.GONE, v.findViewById<View>(R.id.bottom_row).visibility)
+        for (id in intArrayOf(R.id.hot_left_edge, R.id.hot_right_edge)) {
+            val hot = v.findViewById<View>(id)
+            assertEquals(View.VISIBLE, hot.visibility)
+            assertTrue(hot.hasOnClickListeners())
+            assertTrue("hotspot $id too small: ${hot.width}x${hot.height}", hot.width > 0 && hot.height > 0)
+        }
+        // hotspots must not cover the clock cards (they lie in the platform's front edge below them)
+        val card = v.findViewById<View>(R.id.card_hours)
+        val hot = v.findViewById<View>(R.id.hot_left_edge)
+        val cardBottom = topIn(card, v) + card.height
+        val hotTop = topIn(hot, v)
+        assertTrue("card bottom $cardBottom <= hotspot top $hotTop", cardBottom <= hotTop + 1)
+        assertTrue("hotspot inside widget", hotTop + hot.height <= v.height)
+        assertFalse(WidgetRenderer.showsForecastRow(WidgetSettings(), sizes[6]))
+        assertTrue(WidgetRenderer.showsForecastRow(WidgetSettings(), sizes[0]))
+        assertFalse(WidgetRenderer.showsForecastRow(WidgetSettings(showForecast = false), sizes[0]))
+    }
+
+    @Test
+    fun weatherIconIsAboutAsLargeAsTheClockCards() {
+        for (size in listOf(sizes[0], sizes[1], sizes[4], sizes[6])) {
+            val v = inflate(WidgetSettings(), size)
+            val icon = v.findViewById<View>(R.id.weather_icon)
+            val card = v.findViewById<View>(R.id.card_hours)
+            val ratio = icon.height.toFloat() / card.height
+            assertTrue("size $size: icon/card height ratio $ratio", ratio in 0.85f..1.3f)
+        }
+    }
+
+    @Test
+    fun foreignTimeZoneShowsBadge() {
+        val ny = WidgetSettings(timeZoneMode = io.github.hebecked.weatherclock.data.TimeZoneMode.CUSTOM, customZone = "America/New_York")
+        assertEquals("America/New_York", WidgetRenderer.displayZoneId(ny, snap))
+        val v = inflate(ny, sizes[0])
+        assertEquals(View.VISIBLE, v.findViewById<View>(R.id.zone_badge).visibility)
+        val local = inflate(WidgetSettings(), sizes[0])
+        assertEquals(View.GONE, local.findViewById<View>(R.id.zone_badge).visibility)
+        val weather = WidgetSettings(timeZoneMode = io.github.hebecked.weatherclock.data.TimeZoneMode.WEATHER_LOCATION)
+        assertEquals("Europe/Berlin", WidgetRenderer.displayZoneId(weather, snap))
     }
 
     @Test
@@ -165,6 +224,7 @@ class WidgetRendererTest {
             } to sizes[0]),
             "compact_4x1" to (WidgetSettings() to sizes[3]),
             "large_4x3" to (WidgetSettings(forecastDays = 5) to sizes[4]),
+            "flat_5x2" to (WidgetSettings(showWeekNumber = true) to sizes[6]),
         )
         for ((name, pair) in variants) {
             val (s, size) = pair

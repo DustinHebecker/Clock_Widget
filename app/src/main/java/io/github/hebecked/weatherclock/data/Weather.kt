@@ -47,6 +47,7 @@ data class HourlyWeather(
 data class Forecast(
     val latitude: Double,
     val longitude: Double,
+    val elevation: Double? = null,
     val timezone: ZoneId,
     val current: CurrentWeather,
     val daily: List<DailyWeather>,
@@ -182,6 +183,7 @@ object OpenMeteoParser {
         return Forecast(
             latitude = root.optDouble("latitude"),
             longitude = root.optDouble("longitude"),
+            elevation = root.optDoubleOrNull("elevation"),
             timezone = zone,
             current = current,
             daily = daily,

@@ -47,6 +47,18 @@ enum class LocationMode { AUTO, MANUAL }
 /** Color theme presets; [CUSTOM] uses the stored colors, [DYNAMIC] derives colors from the wallpaper. */
 enum class ThemePreset { CLASSIC, DARK, LIGHT, GLASS, DYNAMIC, CUSTOM }
 
+/** Date pattern on the widget. Localized skeletons are resolved with DateFormat.getBestDateTimePattern. */
+enum class DateStyle(val skeleton: String, val localized: Boolean = true) {
+    SHORT("EEEdMMM"),
+    LONG("EEEEdMMMM"),
+    WEEKDAY_NUMERIC("EEEddMM"),
+    NUMERIC("ddMMyyyy"),
+    ISO("yyyy-MM-dd", localized = false),
+}
+
+/** Which time zone the clock shows. */
+enum class TimeZoneMode { SYSTEM, WEATHER_LOCATION, CUSTOM }
+
 /** What is drawn behind the clock: the 3D platform, a rounded panel, or nothing. */
 enum class BackgroundStyle { SHELF, PANEL, NONE }
 
@@ -65,6 +77,10 @@ data class WidgetSettings(
     val fontScale: Float = 1.0f,
     val use24h: Boolean = true,
     val showDate: Boolean = true,
+    val dateStyle: DateStyle = DateStyle.SHORT,
+    val timeZoneMode: TimeZoneMode = TimeZoneMode.SYSTEM,
+    /** IANA zone id for [TimeZoneMode.CUSTOM], e.g. "America/New_York". */
+    val customZone: String = "",
     val showCondition: Boolean = true,
     val showAlarm: Boolean = true,
     val showMoonPhase: Boolean = true,
@@ -96,7 +112,7 @@ data class WidgetSettings(
             ClickArea.LOCATION to ClickAction(ActionType.REFRESH_WEATHER),
             ClickArea.WEATHER to ClickAction(ActionType.WEATHER_DETAILS),
             ClickArea.FORECAST to ClickAction(ActionType.WEATHER_DETAILS),
-            ClickArea.BOTTOM_LEFT to ClickAction(ActionType.SYSTEM_INFO),
+            ClickArea.BOTTOM_LEFT to ClickAction(ActionType.WEATHER_DETAILS),
             ClickArea.BOTTOM_RIGHT to ClickAction(ActionType.SETTINGS),
         )
 
@@ -141,6 +157,9 @@ class SettingsStore(context: Context) {
             fontScale = prefs.getFloat("font_scale", d.fontScale).coerceIn(0.6f, 1.6f),
             use24h = prefs.getBoolean("use_24h", d.use24h),
             showDate = prefs.getBoolean("show_date", d.showDate),
+            dateStyle = enumOr(prefs.getString("date_style", null), d.dateStyle),
+            timeZoneMode = enumOr(prefs.getString("tz_mode", null), d.timeZoneMode),
+            customZone = prefs.getString("custom_zone", d.customZone) ?: "",
             showCondition = prefs.getBoolean("show_condition", d.showCondition),
             showAlarm = prefs.getBoolean("show_alarm", d.showAlarm),
             showMoonPhase = prefs.getBoolean("show_moon", d.showMoonPhase),
@@ -174,6 +193,9 @@ class SettingsStore(context: Context) {
             putFloat("font_scale", s.fontScale)
             putBoolean("use_24h", s.use24h)
             putBoolean("show_date", s.showDate)
+            putString("date_style", s.dateStyle.name)
+            putString("tz_mode", s.timeZoneMode.name)
+            putString("custom_zone", s.customZone)
             putBoolean("show_condition", s.showCondition)
             putBoolean("show_alarm", s.showAlarm)
             putBoolean("show_moon", s.showMoonPhase)

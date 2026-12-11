@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Main widget layout. Sizes of texts/cards are set at runtime from the widget size. -->
+<!-- Main widget layout. Sizes of texts, cards and the weather icon are set at runtime from the widget size. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
     android:padding="4dp">
 
     <ImageView
@@ -16,104 +18,97 @@
         android:visibility="gone" />
 
     <LinearLayout
+        android:id="@+id/main_column"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:clipChildren="false"
         android:orientation="vertical"
         android:paddingStart="6dp"
-        android:paddingEnd="6dp"
-        android:paddingTop="2dp">
+        android:paddingTop="2dp"
+        android:paddingEnd="6dp">
 
-        <!-- ===== top row: location / condition / date  +  big weather icon ===== -->
+        <!-- ===== top row: location / condition / date (+ week, battery, alarm) ===== -->
         <LinearLayout
             android:id="@+id/top_row"
-            android:clipChildren="false"
             android:layout_width="match_parent"
             android:layout_height="60dp"
-            android:orientation="horizontal">
+            android:gravity="bottom"
+            android:orientation="vertical"
+            android:paddingBottom="2dp">
 
             <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:gravity="bottom"
-                android:orientation="vertical"
-                android:paddingBottom="2dp">
+                android:id="@+id/location_block"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
 
-                <LinearLayout
-                    android:id="@+id/location_block"
+                <TextView
+                    android:id="@+id/location"
+                    style="@style/WidgetText.Bold"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:orientation="vertical">
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="@string/loading" />
 
-                    <TextView
-                        android:id="@+id/location"
-                        style="@style/WidgetText.Bold"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/loading" />
-
-                    <TextView
-                        android:id="@+id/condition"
-                        style="@style/WidgetText"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="1" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/date_block"
+                <TextView
+                    android:id="@+id/condition"
+                    style="@style/WidgetText"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextClock
-                        android:id="@+id/date"
-                        style="@style/WidgetText.Bold"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:format12Hour="EEE, d. MMM"
-                        android:format24Hour="EEE, d. MMM"
-                        android:maxLines="1"
-                        android:textAllCaps="true" />
-
-                    <TextView
-                        android:id="@+id/week_badge"
-                        style="@style/WidgetBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:visibility="gone" />
-
-                    <TextView
-                        android:id="@+id/battery_badge"
-                        style="@style/WidgetBadge"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="6dp"
-                        android:visibility="gone" />
-                </LinearLayout>
+                    android:ellipsize="end"
+                    android:maxLines="1" />
             </LinearLayout>
 
-            <ImageView
-                android:id="@+id/weather_icon"
-                android:layout_width="64dp"
-                android:layout_height="match_parent"
-                android:layout_marginBottom="-8dp"
-                android:contentDescription="@string/weather_details"
-                android:scaleType="fitCenter"
-                android:src="@drawable/wx_unknown" />
+            <LinearLayout
+                android:id="@+id/date_block"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextClock
+                    android:id="@+id/date"
+                    style="@style/WidgetText.Bold"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:format12Hour="EEE, d. MMM"
+                    android:format24Hour="EEE, d. MMM"
+                    android:maxLines="1"
+                    android:textAllCaps="true" />
+
+                <TextView
+                    android:id="@+id/week_badge"
+                    style="@style/WidgetBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/battery_badge"
+                    style="@style/WidgetBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/zone_badge"
+                    style="@style/WidgetBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:visibility="gone" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- ===== clock row: two flip cards on a 3D platform + temperature ===== -->
+        <!-- ===== clock row: two flip cards on a 3D platform + big weather icon & temperature ===== -->
         <FrameLayout
             android:id="@+id/clock_row"
             android:layout_width="match_parent"
-            android:layout_height="80dp">
+            android:layout_height="80dp"
+            android:clipChildren="false">
 
             <ImageView
                 android:id="@+id/shelf_base"
@@ -135,12 +130,14 @@
 
             <LinearLayout
                 android:id="@+id/clock_content"
-                android:baselineAligned="false"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
+                android:baselineAligned="false"
+                android:clipChildren="false"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="10dp"
+                android:paddingEnd="0dp"
                 android:paddingBottom="8dp">
 
                 <FrameLayout
@@ -227,95 +224,107 @@
                         android:format24Hour="mm" />
                 </FrameLayout>
 
-                <!-- temperature block on the platform -->
+                <!-- weather: big icon (about card size, popping up over the top row) + temperature -->
                 <LinearLayout
                     android:id="@+id/weather_block"
                     android:layout_width="0dp"
                     android:layout_height="match_parent"
                     android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                    android:clipChildren="false"
+                    android:gravity="center_horizontal"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/weather_icon"
+                        android:layout_width="70dp"
+                        android:layout_height="70dp"
+                        android:layout_gravity="bottom"
+                        android:contentDescription="@string/weather_details"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/wx_unknown" />
 
                     <LinearLayout
-                        android:id="@+id/alarm_block"
+                        android:id="@+id/temp_block"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:visibility="gone">
+                        android:layout_gravity="center_vertical"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical">
 
-                        <ImageView
-                            android:id="@+id/alarm_icon"
-                            android:layout_width="11dp"
-                            android:layout_height="11dp"
-                            android:layout_marginEnd="3dp"
-                            android:importantForAccessibility="no"
-                            android:src="@drawable/ic_alarm" />
 
-                        <TextView
-                            android:id="@+id/alarm_text"
-                            style="@style/WidgetText"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:maxLines="1" />
-                    </LinearLayout>
+                <LinearLayout
+                    android:id="@+id/alarm_block"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    tools:ignore="UseCompoundDrawables"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
 
-                    <LinearLayout
+                    <ImageView
+                        android:id="@+id/alarm_icon"
+                        android:layout_width="11dp"
+                        android:layout_height="11dp"
+                        android:layout_marginEnd="3dp"
+                        android:importantForAccessibility="no"
+                        android:src="@drawable/ic_alarm" />
+
+                    <TextView
+                        android:id="@+id/alarm_text"
+                        style="@style/WidgetText"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
+                        android:maxLines="1" />
+                </LinearLayout>
 
                         <TextView
                             android:id="@+id/temperature"
                             style="@style/WidgetTemp"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
+                            android:maxLines="1"
                             android:text="@string/temp_placeholder" />
 
-                        <LinearLayout
+                        <TextView
                             android:id="@+id/high_low"
+                            style="@style/WidgetText.Bold"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="4dp"
-                            android:gravity="end"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:id="@+id/temp_high"
-                                style="@style/WidgetText.Bold"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content" />
-
-                            <TextView
-                                android:id="@+id/temp_low"
-                                style="@style/WidgetText"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content" />
-                        </LinearLayout>
+                            android:maxLines="1" />
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
+
+            <!-- invisible hotspots on the front edge of the platform (layouts without forecast row) -->
+            <FrameLayout
+                android:id="@+id/hot_left_edge"
+                android:layout_width="80dp"
+                android:layout_height="12dp"
+                android:layout_gravity="bottom|start"
+                android:contentDescription="@string/area_bottom_left" />
+
+            <FrameLayout
+                android:id="@+id/hot_right_edge"
+                android:layout_width="80dp"
+                android:layout_height="12dp"
+                android:layout_gravity="bottom|end"
+                android:contentDescription="@string/area_bottom_right" />
         </FrameLayout>
 
-        <!-- ===== bottom row: system info hotspot | forecast | settings hotspot ===== -->
+        <!-- ===== bottom row: corner hotspot | forecast | corner hotspot ===== -->
         <LinearLayout
             android:id="@+id/bottom_row"
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
+            android:layout_height="44dp"
+            android:baselineAligned="false"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <ImageView
-                android:id="@+id/btn_left"
+            <FrameLayout
+                android:id="@+id/hot_left"
                 android:layout_width="28dp"
                 android:layout_height="match_parent"
-                android:alpha="0.75"
-                android:contentDescription="@string/system_info"
-                android:padding="5dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_info" />
+                android:contentDescription="@string/area_bottom_left" />
 
             <LinearLayout
                 android:id="@+id/forecast_container"
@@ -325,15 +334,11 @@
                 android:gravity="center"
                 android:orientation="horizontal" />
 
-            <ImageView
-                android:id="@+id/btn_right"
+            <FrameLayout
+                android:id="@+id/hot_right"
                 android:layout_width="28dp"
                 android:layout_height="match_parent"
-                android:alpha="0.75"
-                android:contentDescription="@string/settings"
-                android:padding="5dp"
-                android:scaleType="fitCenter"
-                android:src="@drawable/ic_settings" />
+                android:contentDescription="@string/area_bottom_right" />
         </LinearLayout>
     </LinearLayout>
 </FrameLayout>
