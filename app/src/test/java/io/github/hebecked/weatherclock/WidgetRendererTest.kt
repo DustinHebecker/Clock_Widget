@@ -261,13 +261,16 @@ class WidgetRendererTest {
     fun cardLabelsNeverCoverTheDigits() {
         // next alarm (minute card, bottom right) and moon (hour card, bottom left) stay below the digits,
         // and the alarm text is never cut: shorter text ("06:30") or none on very small cards
-        val probe = listOf(SizeF(110f, 100f), SizeF(140f, 120f), SizeF(180f, 100f), SizeF(250f, 150f), sizes[0],
-            SizeF(320f, 180f), SizeF(400f, 100f), SizeF(700f, 150f), SizeF(700f, 500f))
+        val probe = listOf(SizeF(110f, 100f), SizeF(140f, 120f), SizeF(180f, 100f), SizeF(220f, 150f), SizeF(250f, 150f),
+            sizes[0], SizeF(320f, 180f), SizeF(400f, 100f), SizeF(700f, 150f), SizeF(700f, 500f), SizeF(800f, 350f))
+        // moon on (default) / off (alarm alone sizes the digits) / off with a Korean weekday (taller line)
+        val configs = listOf(true to Locale.GERMANY, false to Locale.GERMANY, false to Locale.KOREA)
         var shown = 0
-        for (size in probe) for (scale in listOf(0.6f, 1.0f, 1.3f, 1.6f)) for (h24 in listOf(true, false)) {
-            val v = inflate(WidgetSettings(fontScale = scale, use24h = h24), size, state.copy(nextAlarm = alarm))
+        for (size in probe) for (scale in listOf(0.6f, 1.0f, 1.3f, 1.6f)) for (h24 in listOf(true, false)) for ((moonOn, locale) in configs) {
+            val v = inflate(WidgetSettings(fontScale = scale, use24h = h24, showMoonPhase = moonOn), size,
+                state.copy(nextAlarm = alarm, locale = locale))
             if (v.findViewById<View>(R.id.card_minutes) == null) continue   // compact layout
-            val tag = "size $size scale $scale 24h $h24"
+            val tag = "size $size scale $scale 24h $h24 moon $moonOn $locale"
             val block = v.findViewById<View>(R.id.alarm_block)
             val minutes = v.findViewById<View>(R.id.clock_minutes)
             if (block.visibility == View.VISIBLE) {
@@ -287,13 +290,16 @@ class WidgetRendererTest {
                 assertTrue("$tag: digits (to $ink) above the moon (from ${topIn(moon, v)})", ink < topIn(moon, v))
             }
             val ampm = v.findViewById<View>(R.id.ampm)
+            if (!h24 && (block.visibility == View.VISIBLE || moon.visibility == View.VISIBLE)) {
+                assertEquals("$tag: 12 h shows AM/PM before moon or alarm", View.VISIBLE, ampm.visibility)
+            }
             if (ampm.visibility == View.VISIBLE) {
                 val hours = v.findViewById<View>(R.id.clock_hours)
                 val top = topIn(hours, v) + highestInkRow(hours)
                 assertTrue("$tag: digits (from $top) below AM/PM (to ${topIn(ampm, v) + ampm.height})", top >= topIn(ampm, v) + ampm.height)
             }
         }
-        assertTrue("alarm shown on the usual sizes ($shown)", shown >= 30)
+        assertTrue("alarm shown on the usual sizes ($shown)", shown >= 90)
     }
 
     @Test

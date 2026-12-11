@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.text.StaticLayout
+import android.text.TextPaint
 import android.text.SpannableString
 import android.text.Spanned
 import android.text.format.DateFormat
@@ -94,6 +96,10 @@ object WidgetRenderer {
     const val MAX_LABEL_RESERVE = 0.32f
     /** Moon / alarm only where the digits keep at least this share of their size on a plain card. */
     const val DIGIT_KEEP = 0.85f
+    /** 12 h: AM/PM is shown where the digits keep at least this share (it is information, not decoration). */
+    const val AMPM_KEEP = 0.75f
+    /** Line height of the card digits (no font padding) in em; the line must fit into the card. */
+    const val DIGIT_LINE_HEIGHT = 1.2f
 
     fun resolveColors(context: Context, s: WidgetSettings): ResolvedColors {
         fun pct(p: Int) = (p.coerceIn(0, 100) * 255 / 100f).roundToInt()
@@ -170,21 +176,28 @@ object WidgetRenderer {
         val alarmBottom = alarmMarginBottom(g.cardH)
         val label = st.nextAlarm?.takeIf { s.showAlarm }
             ?.let { alarmLabel(s, st, it.triggerTime, g.cardW, g.cardH) }
-            ?.let { it.copy(size = min(it.size, (maxReserve - alarmBottom - 1f) / LABEL_LINE_HEIGHT)) }
+            ?.let { it.copy(size = min(it.size, (maxReserve - alarmBottom - 1f) / it.lineEm)) }
             ?.takeIf { it.size >= MIN_ALARM_LABEL }
-        // the clock comes first: moon, then alarm are left out where they would shrink the digits by more
-        // than DIGIT_KEEP compared to the plain card (font scale up to 100 %)
-        // 12 h: AM/PM at the top of the hour card (first priority), the digits stay below it as well
-        val plain = digitSize(g.cardW, g.cardH, min(f, 1f)) * DIGIT_KEEP
+        // the clock comes first. 12 h: AM/PM at the top of the hour card has priority over moon and alarm
+        // (without it noon and midnight look alike) and may shrink the digits a bit more (AMPM_KEEP);
+        // moon, then alarm are left out where they would shrink the digits by more than DIGIT_KEEP
+        // compared to the plain card (font scale up to 100 %)
+        val plainDigit = digitSize(g.cardW, g.cardH, min(f, 1f))
+        val plain = plainDigit * DIGIT_KEEP
         val ampmSize = (g.cardH * 0.13f).coerceIn(7f, 14f)
-        val ampmReserve = ampmSize * LABEL_LINE_HEIGHT + AMPM_MARGIN_TOP + 2f
-        val ampmOn = !s.use24h && digitSize(g.cardW, g.cardH, f, ampmReserve) >= plain
+        val ampmReserve = ampmSize * lineEm(java.text.DateFormatSymbols.getInstance(st.locale).amPmStrings.joinToString(" ")) +
+            AMPM_MARGIN_TOP + 2f
+        val ampmOn = !s.use24h && digitSize(g.cardW, g.cardH, f, ampmReserve) >= plainDigit * AMPM_KEEP
         val topReserve = if (ampmOn) ampmReserve else 0f
         val moonReserve = moonSize + MOON_MARGIN_BOTTOM + 1f
-        val alarmReserve = label?.let { it.size * LABEL_LINE_HEIGHT + alarmBottom + 1f } ?: 0f
+        val alarmReserve = label?.let { it.size * it.lineEm + alarmBottom + 1f } ?: 0f
         fun fits(r: Float) = digitSize(g.cardW, g.cardH, f, max(r, topReserve)) >= plain
         var moonOn = moonShown
         var alarmOn = label != null
+        if (!s.use24h && !ampmOn) {
+            moonOn = false
+            alarmOn = false
+        }
         if (moonOn && !fits(max(moonReserve, alarmReserve))) moonOn = false
         if (alarmOn && !fits(alarmReserve)) alarmOn = false
         if (moonOn && !alarmOn && !fits(moonReserve)) moonOn = false
@@ -391,10 +404,31 @@ object WidgetRenderer {
     fun digitSize(cardW: Float, cardH: Float, fontScale: Float, bottomReserve: Float = 0f): Float {
         val base = min(cardH * 0.74f, cardW * 0.78f)
         val free = if (bottomReserve > 0f) (cardH / 2f - bottomReserve) / GLYPH_BELOW_CENTER else Float.MAX_VALUE
-        return minOf(base * fontScale, cardH * 0.95f, cardW * 0.98f, free).coerceAtLeast(6f)
+        // the digit line (~1.17 em without font padding) must fit into the card, otherwise the text is no
+        // longer centred and the glyphs move down
+        return minOf(base * fontScale, cardH / DIGIT_LINE_HEIGHT, cardW * 0.98f, free).coerceAtLeast(6f)
     }
 
-    internal data class AlarmLabel(val text: String, val size: Float)
+    /** [lineEm]: line height of [text] in em, including fallback fonts (e.g. Korean weekdays). */
+    internal data class AlarmLabel(val text: String, val size: Float, val lineEm: Float)
+
+    private fun labelPaint() = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
+        typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
+        textSize = 100f
+    }
+
+    /**
+     * Line height in em of a small card label showing [text], laid out like the TextView (no font
+     * padding, line spacing from fallback fonts, which make e.g. Korean weekdays taller).
+     */
+    internal fun lineEm(text: String): Float {
+        val paint = labelPaint()
+        val layout = StaticLayout.Builder.obtain(text, 0, text.length, paint, 100_000)
+            .setIncludePad(false)
+            .setUseLineSpacingFromFallbacks(true)
+            .build()
+        return max(LABEL_LINE_HEIGHT, layout.height / 100f * 1.05f)
+    }
 
     private fun alarmMarginEnd(cardW: Float) = (cardW * 0.06f).coerceIn(3f, 6f)
     private fun alarmMarginBottom(cardH: Float) = (cardH * 0.04f).coerceIn(2f, 5f)
@@ -412,14 +446,11 @@ object WidgetRenderer {
         }
         val wanted = (cardH * 0.11f * min(s.fontScale, 1.2f)).coerceIn(7f, 13f)
         val avail = cardW - alarmMarginEnd(cardW) - 3f - ALARM_ICON_GAP
-        val paint = Paint().apply {
-            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
-            textSize = 100f
-        }
+        val paint = labelPaint()
         for (text in candidates) {
             val em = paint.measureText(text) / 100f * 1.08f          // safety for font differences
             val size = min(wanted, avail / (em + 1f))                 // text plus a square icon
-            if (size >= MIN_ALARM_LABEL) return AlarmLabel(text, size)
+            if (size >= MIN_ALARM_LABEL) return AlarmLabel(text, size, lineEm(text))
         }
         return null
     }
