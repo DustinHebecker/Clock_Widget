@@ -112,7 +112,7 @@ S = {
  "action_refresh": ("Refresh weather", "Wetter aktualisieren"),
  "filter": ("Filter", "Filter"),
  "section_about": ("About", "Info"),
- "about_text": ("Version %1$s · No ads, no tracking. Weather data is requested directly from Open-Meteo; your position is only sent there, rounded to about 10 m.", "Version %1$s · Keine Werbung, kein Tracking. Wetterdaten werden direkt bei Open-Meteo abgefragt; deine Position wird nur dorthin übermittelt (auf ca. 10 m gerundet)."),
+ "about_text": ("Version %1$s · No ads, no tracking. Weather data is requested directly from Open-Meteo; your position is only sent there, rounded to about 1 km.", "Version %1$s · Keine Werbung, kein Tracking. Wetterdaten werden direkt bei Open-Meteo abgefragt; deine Position wird nur dorthin übermittelt (auf ca. 1 km gerundet)."),
  "attribution": ("Weather data by Open-Meteo.com (CC BY 4.0)", "Wetterdaten von Open-Meteo.com (CC BY 4.0)"),
  "no_weather_yet": ("No weather data yet.", "Noch keine Wetterdaten."),
  "feels_like": ("Feels like", "Gefühlt"),

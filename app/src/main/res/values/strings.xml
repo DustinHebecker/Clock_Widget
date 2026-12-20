@@ -113,7 +113,7 @@
     <string name="action_refresh">Refresh weather</string>
     <string name="filter">Filter</string>
     <string name="section_about">About</string>
-    <string name="about_text">Version %1$s · No ads, no tracking. Weather data is requested directly from Open-Meteo; your position is only sent there, rounded to about 10 m.</string>
+    <string name="about_text">Version %1$s · No ads, no tracking. Weather data is requested directly from Open-Meteo; your position is only sent there, rounded to about 1 km.</string>
     <string name="attribution">Weather data by Open-Meteo.com (CC BY 4.0)</string>
     <string name="no_weather_yet">No weather data yet.</string>
     <string name="feels_like">Feels like</string>

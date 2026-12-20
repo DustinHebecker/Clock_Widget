@@ -14,3 +14,9 @@ keystore.properties
 signing/
 dist/*.idsig
 __pycache__/
+*.jks
+*.p12
+
+# Built APKs go to GitHub Releases, not into the repository
+*.apk
+*.aab

@@ -108,7 +108,7 @@
     <string name="action_refresh">Wetter aktualisieren</string>
     <string name="filter">Filter</string>
     <string name="section_about">Info</string>
-    <string name="about_text">Version %1$s · Keine Werbung, kein Tracking. Wetterdaten werden direkt bei Open-Meteo abgefragt; deine Position wird nur dorthin übermittelt (auf ca. 10 m gerundet).</string>
+    <string name="about_text">Version %1$s · Keine Werbung, kein Tracking. Wetterdaten werden direkt bei Open-Meteo abgefragt; deine Position wird nur dorthin übermittelt (auf ca. 1 km gerundet).</string>
     <string name="attribution">Wetterdaten von Open-Meteo.com (CC BY 4.0)</string>
     <string name="no_weather_yet">Noch keine Wetterdaten.</string>
     <string name="feels_like">Gefühlt</string>

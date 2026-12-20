@@ -1,112 +1,198 @@
-# Wetteruhr – 3D Weather Clock Widget
+# Weather Clock – 3D Weather Clock Widget
 
-Moderner, quelloffener Ersatz für das alte Widget **„3D Digital Weather Clock“** von Factory Widgets
-(`factory.widgets.ThreeDDigitalWeatherClock`, letztes Update 2015). Native Kotlin-App für Android 12–17,
-optimiert für Pixel-Geräte. Keine Werbung, kein Tracking, keine Analytics, keine Google-Play-Services.
+**English** · [Deutsch](README.de.md)
 
-![Klassisch 4×2](docs/preview_classic_4x2.png)
+Home screen widget with a 3D flip clock and weather for Android 12–17 (native Kotlin app, optimised for Pixel devices).
+No ads, no tracking, no analytics, no Google Play services.
 
-| Dunkel | Hell | Kompakt 4×1 |
+Inspired by the no longer maintained widget "3D Digital Weather Clock" by Factory Widgets (last updated 2015).
+This project is an independent re-implementation: it is **not affiliated** with the maker of the original, and it
+uses no code, graphics or other content from the original app.
+
+![Classic 4×2](docs/preview_classic_4x2.png)
+
+| Dark | Light | Compact 4×1 |
 |---|---|---|
 | ![](docs/preview_dark_4x2.png) | ![](docs/preview_light_4x2.png) | ![](docs/preview_compact_4x1.png) |
 
-| Flach (5×2, ohne Vorhersage) | Groß (4×3) |
+| Flat (5×2, no forecast) | Large (4×3) |
 |---|---|
 | ![](docs/preview_flat_5x2.png) | ![](docs/preview_large_4x3.png) |
 
+The app UI is available in English and German (follows the system language).
+
 ## Installation
 
-1. `dist/WeatherClock-1.3.0.apk` auf das Telefon laden und öffnen.
-   Beim ersten Mal fragt Android, ob der Browser/Dateimanager Apps installieren darf. Das musst du erlauben.
-2. Homescreen lange drücken → **Widgets** → **Wetteruhr** → „3D-Wetteruhr“ (Standard 4×2) platzieren.
-3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
-   einen Ort manuell suchen.
+1. Download the APK of the latest version from [Releases](../../releases/latest)
+   (e.g. `WeatherClock-1.3.0.apk`) and open it on your phone.
+   The first time, Android asks whether your browser/file manager may install apps; you have to allow this.
+2. Long-press the home screen → **Widgets** → **Weather Clock** → place "3D Weather Clock" (default 4×2).
+3. Tap "Tap to set location" or open the "Weather Clock" app. Allow location access there or search for a place manually.
 
-SHA-256 der APK v1.3.0: `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449`
-(gleicher Signaturschlüssel wie v1.0.0, lässt sich also direkt darüber installieren)
+**Updating:** install the new APK over the installed version; settings and widgets are kept.
+This only works if both APKs are signed with the same key. All official releases are.
+A self-built APK (own or debug key) can **not** be installed over an official one or vice versa –
+uninstall first (this loses the settings).
 
-## Funktionen
+Checksum: the SHA-256 of each APK is listed in the release notes. Verify with `sha256sum WeatherClock-<version>.apk`.
 
-| Bereich | Umsetzung |
+| Version | SHA-256 |
 |---|---|
-| Uhr | Zwei 3D-Flip-Karten (Stunden/Minuten) füllen die **linke Hälfte** des Widgets und stehen auf einer perspektivischen Plattform (Standard hellgrau wie im Original), 24-h-Format (12 h optional mit AM/PM). Datumsformat wählbar (kurz, lang, numerisch, ISO). Zeitzone: automatisch (Gerät), Zeitzone des Wetterorts oder fest gewählt. Weicht sie vom Gerät ab, erscheint ein UTC-Abzeichen. |
-| Klickbereiche (bis 12) | Stunden, Minuten, **Kopfzeile** (Ort, Wetterlage und Datum zusammen), Wetterbild/Temperatur, **jeder Vorhersagetag einzeln** (Standard: Wetterdetails mit genau diesem Tag aufgeklappt), **untere linke Ecke** (Standard: Systeminfo), **untere rechte Ecke** (Standard: Einstellungen). Die Ecken sind wie im Original unsichtbare Tippflächen an den Enden der Plattform. Ein gemeinsamer Auswahldialog bietet für jeden Bereich die Widget-Funktionen (Wetterdetails, Systeminfo, Einstellungen, Wecker, Kalender, Wetter aktualisieren, nichts) **und** alle installierten Apps (durchsuchbar) – jede Belegung lässt sich jederzeit wieder auf eine Widget-Funktion zurückstellen. |
-| Wetter | Ort, Wetterlage, Temperatur, Tages-Max./-Min., realistisches Wetterbild als breite 3:2-Szene über die **rechte Hälfte** (Wolken mit weichen Rändern, Sonnen-/Mondschein, Regen, Schnee, Gewitter, Nebel; nach Sonnenuntergang Mond statt Sonne), darunter Temperatur mit Max./Min. Vorhersage für 2–6 Tage (Standard 5) über die volle Breite, jeder Tag auf einer eigenen halbtransparenten Kachel (dunkel bei heller Schrift, hell bei dunkler Schrift) – dadurch lesbar auf jedem Hintergrundbild; in den Einstellungen abschaltbar. Bei flacher Skalierung (Höhe < 140 dp oder Höhe < 45 % der Breite) entfällt die Vorhersagezeile automatisch. |
-| Extras wie im Original | nächster Wecker unten rechts auf der Minutenkarte – auf schmalen Karten nur die Uhrzeit; die Ziffern haben Vorrang: auf sehr kleinen Widgets entfallen Mond und Wecker, bevor die Ziffern um mehr als 15 % schrumpfen (bei 12 h hat AM/PM Vorrang vor beiden und darf die Ziffern bis 25 % verkleinern) (standardmäßig nur von der Uhr-App: Erinnerungs-, Routine- oder Schlaf-Apps melden ihre Termine bei Android ebenfalls als „Wecker“; die Einstellungen zeigen, welche App den nächsten gesetzt hat), Mondphase auf der Stundenkarte, Kalenderwoche, Akkustand (optional) |
-| Wetterdetails | Tage antippbar für Details (Niederschlag, Wind, UV, Sonnenzeiten), Koordinaten/Höhe/Zeitzone des Wetterorts, Zugang zur Systeminfo, aktuelle Werte (gefühlt, Feuchte, Wind + Richtung, Böen, Luftdruck, Niederschlag, UV), 24-h-Verlauf, 7-Tage-Vorhersage mit Temperaturbalken, Sonnenauf-/-untergang, Tageslänge, verbleibendes Tageslicht, Mondphase, nächster Voll-/Neumond |
-| Systeminfo | Akku (Stand, Status, Temperatur, Spannung, Zustand, Ladezyklen), RAM, Speicher, Gerät, Android-Version, Sicherheitspatch, CPU, Temperaturstatus, Netzwerk, Laufzeit |
-| Konfiguration | Designs (Klassisch = hellgraue Plattform, Graphit = dunkle Plattform, Dunkel, Hell, Glas, Material You, Eigene), Farben für Karten/Ziffern/Text/Plattform (HSV-Picker + Hex), Hintergrundstil (3D-Plattform/Fläche/keiner), Deckkraft für Plattform und Karten, Schriftgröße 60–160 %, Inhalte ein/aus, °C/°F, Windeinheit, Aktualisierungsintervall. Eine Live-Vorschau zeigt das echte Widget. |
-| Standort | automatisch (ungefährer Standort) oder manuell per Ortssuche (Open-Meteo Geocoding) |
-| Größe | frei skalierbar, Standard 4×2. Texte und Karten werden für jede Größe berechnet. Unter ca. 100 dp Höhe erscheint ein Kompakt-Layout (Uhr + Wetter in einer Zeile). |
+| 1.3.0 | `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449` |
 
-## Akku, Daten, Berechtigungen
+## Features
 
-* **Uhrzeit und Datum** laufen über `TextClock`. Die Ziffern aktualisiert der Launcher selbst,
-  die App wird dafür **nie geweckt**. Es gibt keinen Dienst, der jede Minute läuft.
-* **Wetter** wird über den System-`JobScheduler` geladen: periodisch (Standard 60 min, wählbar 30 min–6 h),
-  nur mit Netz und gebündelt mit anderen Jobs (Doze-konform). Eine Abfrage sind ca. 1 KB (gzip),
-  also rund 25 KB pro Tag.
-* Der periodische Wetter-Job existiert nur, solange ein Widget platziert ist.
-* Ein einzelner, **nicht weckender** Alarm (`RTC`, Zeitfenster 10 min) zeichnet das Widget zum nächsten Sonnenauf- oder -untergang bzw. um
-  Mitternacht neu (Mond/Sonne, Vorhersagetage). Wecker-, Zeitzonen- und Sprachänderungen kommen als System-Broadcasts.
-* Berechtigungen:
-  * `INTERNET`, `ACCESS_NETWORK_STATE`: Wetterabruf, Netzbedingung des Jobs (ab Android 14 Pflicht)
-  * `RECEIVE_BOOT_COMPLETED`: periodischen Job nach Neustart beibehalten
-  * `ACCESS_COARSE_LOCATION`: nur bei „automatisch“, wird zur Laufzeit erfragt. Stadtgenauigkeit reicht.
-  * `ACCESS_BACKGROUND_LOCATION`: **optional** (Schalter „Standort im Hintergrund aktualisieren“).
-    Ohne diese Berechtigung wird der Standort aktualisiert, sobald die App oder die Wetterdetails geöffnet werden.
-    Dazwischen gilt die zuletzt bekannte Position.
-  * Kein `QUERY_ALL_PACKAGES`. Die App-Auswahl nutzt einen `<queries>`-Block für Launcher-Apps.
-* Daten gehen ausschließlich an `api.open-meteo.com` bzw. `geocoding-api.open-meteo.com`
-  (Koordinaten auf 2 Nachkommastellen, also ca. 1 km, gerundet). Die Umrechnung von Koordinaten in einen Ortsnamen erledigt der
-  Android-Geocoder des Systems.
+| Area | Details |
+|---|---|
+| Clock | Two 3D flip cards (hours/minutes) fill the **left half** of the widget and stand on a perspective platform (light grey by default). 24 h format (12 h with AM/PM optional). Selectable date format (short, long, numeric, ISO). Time zone: automatic (device), time zone of the weather location, or a fixed zone. If it differs from the device, a UTC badge is shown. |
+| Tap areas (up to 12) | Hours, minutes, **header** (place, condition and date), weather image/temperature, **each forecast day separately** (default: weather details with that day expanded), **bottom-left corner** (default: system info), **bottom-right corner** (default: settings). The corners are invisible tap areas at the ends of the platform. One picker offers the widget functions (weather details, system info, settings, alarm, calendar, refresh weather, nothing) **and** all installed apps (searchable); every assignment can be reset to a widget function at any time. |
+| Weather | Place, condition, temperature, daily max/min, a realistic weather image as a wide 3:2 scene over the **right half** (soft clouds, sun/moon light, rain, snow, thunderstorm, fog; moon instead of sun after sunset), temperature with max/min below. Forecast for 2–6 days (default 5) across the full width, each day on its own semi-transparent tile (dark for light text, light for dark text), so it stays readable on any wallpaper; can be switched off. On flat sizes (height < 140 dp or height < 45 % of width) the forecast row is dropped automatically. |
+| Extras | Next alarm at the bottom right of the minute card (only the time on narrow cards). The digits take priority: on very small widgets the moon and alarm disappear before the digits shrink by more than 15 % (in 12 h mode AM/PM takes priority over both and may shrink the digits by up to 25 %). By default only alarms from the clock app are shown, because reminder, routine or sleep apps also report their events to Android as "alarms"; the settings show which app set the next one. Moon phase on the hour card, calendar week, battery level (optional). |
+| Weather details | Tap a day for details (precipitation, wind, UV, sun times); coordinates/elevation/time zone of the location; current values (feels like, humidity, wind + direction, gusts, pressure, precipitation, UV); 24 h trend; 7-day forecast with temperature bars; sunrise/sunset, day length, remaining daylight; moon phase, next full/new moon. |
+| System info | Battery (level, status, temperature, voltage, health, charge cycles), RAM, storage, device, Android version, security patch, CPU, thermal status, network, uptime. |
+| Configuration | Themes (Classic = light grey platform, Graphite = dark platform, Dark, Light, Glass, Material You, Custom), colours for cards/digits/text/platform (HSV picker + hex), background style (3D platform/flat/none), opacity for platform and cards, font size 60–160 %, content on/off, °C/°F, wind unit, refresh interval. A live preview shows the real widget. |
+| Location | Automatic (approximate location) or manual via place search (Open-Meteo geocoding). |
+| Size | Freely resizable, default 4×2. Text and cards are laid out for every size. Below about 100 dp height a compact layout is used (clock + weather in one row). |
 
-Wetterdaten: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), kostenlos und ohne Registrierung.
+## Battery, data, permissions
 
-## Projekt bauen
+* **Time and date** use `TextClock`: the launcher updates the digits itself, the app is **never woken** for it.
+  There is no service running every minute.
+* **Weather** is loaded via the system `JobScheduler`: periodically (default 60 min, selectable 30 min–6 h),
+  only with network and batched with other jobs (Doze-friendly). One request is about 1 KB (gzip), i.e. roughly 25 KB per day.
+* The periodic weather job only exists while a widget is placed.
+* A single **non-waking** alarm (`RTC`, 10 min window) redraws the widget at the next sunrise/sunset or at midnight
+  (moon/sun, forecast days). Alarm, time zone and locale changes arrive as system broadcasts.
+* Permissions:
+  * `INTERNET`, `ACCESS_NETWORK_STATE`: weather requests, network constraint of the job (required from Android 14)
+  * `RECEIVE_BOOT_COMPLETED`: keep the periodic job after a reboot
+  * `ACCESS_COARSE_LOCATION`: only for "automatic" location, requested at runtime. City-level accuracy is enough.
+  * `ACCESS_BACKGROUND_LOCATION`: **optional** (switch "Update location in background").
+    Without it the location is updated whenever the app or the weather details are opened; in between the last known position is used.
+  * No `QUERY_ALL_PACKAGES`. The app picker uses a `<queries>` block for launcher apps.
 
-Voraussetzungen: JDK 17+ (getestet mit 21) und Android SDK mit Plattform `android-37.2`.
+## Privacy
+
+* The app has no servers of its own, no account, no ads, no tracking and no crash reporting.
+* Network connections go exclusively to Open-Meteo (`api.open-meteo.com`, `geocoding-api.open-meteo.com`).
+  Only coordinates rounded to 2 decimal places (about 1 km) or the entered search term are sent.
+  Open-Meteo's [terms](https://open-meteo.com/en/terms) apply.
+* The place name for the coordinates comes from the system's Android geocoder; depending on the device, it may in
+  turn use a service of the manufacturer or Google. This is outside the app.
+* Settings and the weather cache stay local on the device.
+
+Weather data: [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), free and without registration.
+
+## Building from source
+
+Requirements: JDK 17+ (tested with 21) and the Android SDK with platform `android-37.2`.
 
 ```bash
-./gradlew testDebugUnitTest lintDebug assembleRelease
+./gradlew --max-workers=2 testDebugUnitTest lintDebug   # tests + lint
+./gradlew assembleRelease                                # APK: app/build/outputs/apk/release/
 ```
 
-* Release-Signatur: `keystore.properties` im Projektwurzelverzeichnis (nicht im Git) mit
-  `storeFile`, `storePassword`, `keyAlias`, `keyPassword`. Alternativ die Umgebungsvariablen `WC_STORE_FILE` usw.
-  Fehlt beides, wird das Release mit dem Debug-Schlüssel signiert.
-  **Updates lassen sich nur mit demselben Schlüssel über eine installierte Version installieren.**
-* Live-Test gegen die echte API: `./gradlew testDebugUnitTest -PliveApi`
-* Vorschaubilder der Wetterlagen (Showcase) rendern: `./gradlew testDebugUnitTest -Pshowcase` → `app/build/showcase/`
-* Die Widget-Vorschaubilder entstehen beim Test `WidgetRendererTest.renderPreviews` in `app/build/previews/`.
-* Die Wetterbilder (quadratisch `wx_*`, breite Widget-Szenen `wxw_*`) sind eigene Grafiken: als SVG beschrieben in `tools/weather_art/art.js` und mit `tools/weather_art/render.js` als WebP gerendert (zusammen ~0,9 MB). Die Mondphasen sind Vektorgrafiken aus `tools/generate_icons.py`.
-* Lesbarkeit der Texte über dem Hintergrundbild (Ort, Wetterlage, Datum, Temperatur) entsteht ausschließlich über einen kräftigen Textschatten – dahinter wird nichts weichgezeichnet oder abgedunkelt. Einzige Ausnahme sind die Vorhersage-Kacheln, die als eigene Flächen Teil des Designs sind.
-* Flache Größen (rechte Hälfte breiter als 1,6 × Höhe, z. B. Querformat/Foldables): Temperatur steht neben statt unter der Wetterszene, die Karten dürfen breiter werden (bis 1,65 : 1), die Temperaturspalte bleibt mindestens 64 dp breit – so bleiben beide Hälften gefüllt.
-* Update von älteren Versionen: gespeicherte Farben bleiben erhalten; die geänderte Belegung von „Datum“ oder „Ort“ (bei beiden geändert: „Datum“) geht auf die neue Kopfzeile über, die der Vorhersagezeile auf jeden einzelnen Tag. Wer die neue hellgraue Plattform möchte, wählt in den Einstellungen einmal das Design „Klassisch“.
-  Die Texte (DE/EN) kommen aus `tools/strings_src.py` (`python3 tools/generate_strings.py app/src/main/res`).
+### Your own signing key
 
-## Technik
+Without a signing configuration the release build is signed with the debug key (fine for trying it out).
+For a permanent signature of your own, create a key and **back it up safely** – without it you cannot update
+an installed version:
+
+```bash
+mkdir -p signing
+keytool -genkeypair -v -keystore signing/release.keystore -alias weatherclock \
+        -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Then create `keystore.properties` in the project root (path relative to the project root):
+
+```properties
+storeFile=signing/release.keystore
+storePassword=<keystore password>
+keyAlias=weatherclock
+keyPassword=<key password>
+```
+
+Alternatively set the environment variables `WC_STORE_FILE`, `WC_STORE_PASSWORD`, `WC_KEY_ALIAS`, `WC_KEY_PASSWORD`
+(e.g. in CI). `keystore.properties`, `signing/` and `*.keystore` are excluded via `.gitignore` – **never commit them**.
+
+Important: if you publish a variant, use your own key **and** your own `applicationId` (in `app/build.gradle.kts`)
+so it does not clash with the official releases.
+
+### More commands
+
+* Live test against the real API: `./gradlew testDebugUnitTest -PliveApi`
+* Render the weather showcase images: `./gradlew testDebugUnitTest -Pshowcase` → `app/build/showcase/`
+* The widget preview images are produced by `WidgetRendererTest.renderPreviews` in `app/build/previews/`.
+* The weather images (square `wx_*`, wide widget scenes `wxw_*`) are original artwork, described as SVG in
+  `tools/weather_art/art.js` and rendered to WebP with `tools/weather_art/render.js` (about 0.9 MB in total).
+  The moon phases are vector drawables generated by `tools/generate_icons.py`.
+* UI texts (EN/DE) live in `tools/strings_src.py`; regenerate with `python3 tools/generate_strings.py app/src/main/res`.
+
+## Architecture
 
 | | |
 |---|---|
-| Sprache / UI | Kotlin, Jetpack Compose (Material 3, dynamische Farben) für die App, `RemoteViews` für das Widget |
+| Language / UI | Kotlin, Jetpack Compose (Material 3, dynamic colours) for the app, `RemoteViews` for the widget |
 | SDK | minSdk 31 (Android 12), target/compile 37 (Android 17) |
-| Build | Gradle 9.9, AGP 9.5 (eingebautes Kotlin 2.4), R8 mit Ressourcen-Shrinking |
-| Abhängigkeiten | nur AndroidX/Compose und kotlinx-coroutines. Netzwerk über `HttpURLConnection`, JSON über `org.json` (Plattform). |
-| Tests | 44 JVM/Robolectric-Tests: Parser mit echter API-Antwort, Tag/Nacht-Logik, Mondphase, Einstellungen, Widget-Inflation für alle Designs × Größen × Schriftgrößen × Datumsformate × Zeitzonenmodi, Layout-Geometrie (Uhr/Wetter je 50 % der Breite, Karten-Seitenverhältnis, Szene füllt die rechte Hälfte, Ecken-Tippflächen, Vorhersage-Regel, Kontrast der Vorhersage-Kacheln, Kartenschattierung, kein Abschneiden des Textschattens, Plattform als ein Körper ohne Kerben, Klick je Vorhersagetag, Wecker-Filter, Übernahme alter Klick-Einstellungen, Wecker, Mond und AM/PM verdecken nie die Ziffern (Pixelprüfung), Weckertext nie abgeschnitten; Größen bis 700×150 dp, Schriftgrößen 60–160 %, ohne Wecker / mit Wecker in 24 h und 12 h), Klickziele, Job-Planung, Berechtigungs-Whitelist, Live-API |
+| Build | Gradle 9.9, AGP 9.5 (built-in Kotlin 2.4), R8 with resource shrinking |
+| Dependencies | Only AndroidX/Compose and kotlinx-coroutines. Networking via `HttpURLConnection`, JSON via `org.json` (platform). |
 
 ```
 app/src/main/java/io/github/hebecked/weatherclock/
-├── data/     Settings, Open-Meteo-Client + Parser, Cache, Standort, Mondphase, WMO-Codes
-├── widget/   AppWidgetProvider, Renderer (größenabhängige RemoteViews), Klickaktionen, Updater
-├── work/     JobScheduler-Planung + JobService
-├── system/   Systeminfo-Erfassung
-└── ui/       Einstellungen (= Widget-Konfiguration), Wetterdetails, Systeminfo-Popup
+├── data/     settings, Open-Meteo client + parser, cache, location, moon phase, WMO codes
+├── widget/   AppWidgetProvider, renderer (size-dependent RemoteViews), click actions, updater
+├── work/     JobScheduler scheduling + JobService
+├── system/   system info, alarm source
+└── ui/       settings (= widget configuration), weather details, system info popup
 ```
 
-## Bekannte Grenzen
+Design notes:
 
-* Alle platzierten Widgets teilen sich eine Konfiguration.
-* Die Ziffern „klappen“ nicht animiert um. Eine Animation würde minütliche App-Aufrufe erfordern und kostet Akku.
-* Der Akkustand im Widget wird nur mit dem Wetterintervall aktualisiert (Android stellt Widgets keine
-  Akku-Broadcasts zu). Deshalb ist er standardmäßig aus. Live-Werte zeigt das Systeminfo-Popup.
-* Die Mondphase wird mit dem mittleren synodischen Monat berechnet (Abweichung bis ca. ±0,5 Tage).
+* Readability of text over the wallpaper comes only from a strong text shadow – nothing behind it is blurred or darkened.
+  The only exception are the forecast tiles, which are part of the design.
+* Flat sizes (right half wider than 1.6 × height, e.g. landscape/foldables): the temperature sits next to the scene
+  instead of below it, the cards may get wider (up to 1.65 : 1), and the temperature column stays at least 64 dp wide.
+
+## Tests
+
+44 JVM/Robolectric tests (`./gradlew testDebugUnitTest`): parser with a real API response, day/night logic, moon phase,
+settings, widget inflation for all themes × sizes × font sizes × date formats × time zone modes, layout geometry
+(clock/weather 50 % each, card aspect ratio, scene fills the right half, corner tap areas, forecast rule, contrast of
+forecast tiles, no clipped text shadow, click per forecast day, alarm filter, migration of old click settings;
+alarm, moon and AM/PM never cover the digits (pixel check)), click targets, job scheduling, permission whitelist.
+The live API tests are skipped unless `-PliveApi` is given. The test fixtures in `app/src/test/resources` are
+Open-Meteo API responses.
+
+## Known limitations
+
+* All placed widgets share one configuration.
+* The digits do not flip with an animation; that would require waking the app every minute and cost battery.
+* The battery level in the widget only updates with the weather interval (Android does not deliver battery broadcasts
+  to widgets), so it is off by default. The system info popup shows live values.
+* The moon phase is computed from the mean synodic month (error up to about ±0.5 days).
+
+## Contributing
+
+Bug reports, suggestions and pull requests are welcome – see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+*The license has not been decided yet.* Until then: all rights reserved, © 2026 Dustin Hebecker.
+The source code may be viewed; using, modifying or redistributing it beyond what the law permits requires the
+author's consent.
+
+Third-party components (AndroidX, Jetpack Compose, Kotlin, Gradle Wrapper) and the Open-Meteo weather data are under
+their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+Parts of the source code and documentation were created with the help of AI tools.
+
+## Disclaimer
+
+The app is provided free of charge and without warranty. Use it at your own risk. No guarantee is given for the
+correctness, completeness or timeliness of the displayed weather data, times, alarm or system information; they are not
+intended for safety-critical decisions. Liability is excluded to the extent permitted by law; liability for intent and
+gross negligence and under mandatory statutory provisions remains unaffected.
+
+"3D Digital Weather Clock" and Factory Widgets are names or trademarks of their respective owners and are mentioned only
+to describe the inspiration. Android and Pixel are trademarks of Google LLC.
