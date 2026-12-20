@@ -1,7 +1,8 @@
 # Third-party notices
 
 This project contains or uses the following third-party components and data.
-Their licenses apply to those parts only; they are independent of the license of this project.
+Their licenses apply to those parts only. The project itself is licensed under GPL-3.0-or-later (see LICENSE);
+the Apache License 2.0 is compatible with GPLv3, so the combined work can be distributed under GPLv3.
 
 ## Libraries bundled in the APK
 

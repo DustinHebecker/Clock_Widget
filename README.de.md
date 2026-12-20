@@ -24,7 +24,7 @@ Die App ist auf Deutsch und Englisch verfügbar (richtet sich nach der Systemspr
 ## Installation
 
 1. Die APK der neuesten Version unter [Releases](../../releases/latest) herunterladen
-   (z. B. `WeatherClock-1.3.0.apk`) und auf dem Telefon öffnen.
+   (z. B. `WeatherClock-1.3.1.apk`) und auf dem Telefon öffnen.
    Beim ersten Mal fragt Android, ob der Browser/Dateimanager Apps installieren darf. Das musst du erlauben.
 2. Homescreen lange drücken → **Widgets** → **Wetteruhr** → „3D-Wetteruhr“ (Standard 4×2) platzieren.
 3. Auf „Tippen: Standort festlegen“ tippen bzw. die App „Wetteruhr“ öffnen. Dort den Standort erlauben oder
@@ -44,6 +44,7 @@ Prüfsumme: Zu jedem Release steht die SHA-256 der APK in den Release-Notizen. P
 
 | Version | SHA-256 |
 |---|---|
+| 1.3.1 | `e36eb7933618972ad3e4dcb711b00f1137b33f2e4e5f37810a99417a9c3adaec` |
 | 1.3.0 | `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449` |
 
 ## Funktionen
@@ -78,6 +79,7 @@ Prüfsumme: Zu jedem Release steht die SHA-256 der APK in den Release-Notizen. P
     Ohne diese Berechtigung wird der Standort aktualisiert, sobald die App oder die Wetterdetails geöffnet werden.
     Dazwischen gilt die zuletzt bekannte Position.
   * Kein `QUERY_ALL_PACKAGES`. Die App-Auswahl nutzt einen `<queries>`-Block für Launcher-Apps sowie die Standard-Wecker- und -Kalender-App.
+
 ## Datenschutz
 
 * Die App hat keine eigenen Server, kein Konto, keine Werbung, kein Tracking und keine Absturzberichte.
@@ -185,22 +187,30 @@ Fehlerberichte, Vorschläge und Pull Requests sind willkommen – siehe [CONTRIB
 
 ## Lizenz
 
-*Die Lizenz ist noch nicht festgelegt.* Bis dahin gilt: Alle Rechte vorbehalten, © 2026 Dustin Hebecker.
-Der Quellcode ist einsehbar (und darf im Rahmen der GitHub-Nutzungsbedingungen auf GitHub geforkt werden); eine Nutzung, Änderung oder Weitergabe über das gesetzlich Erlaubte hinaus ist
-ohne Zustimmung des Autors nicht gestattet.
+Copyright (C) 2026 Dustin Hebecker
 
-Komponenten Dritter (AndroidX, Jetpack Compose, Kotlin, Gradle Wrapper) und die Wetterdaten von Open-Meteo
-stehen unter eigenen Lizenzen: siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Die Wetteruhr ist freie Software unter der **GNU General Public License, Version 3 oder später** (GPL-3.0-or-later):
+siehe [LICENSE](LICENSE) und [NOTICE](NOTICE). Kurz gefasst:
 
-Teile des Quellcodes und der Dokumentation wurden mit Unterstützung von KI-Werkzeugen erstellt.
+* Nutzen, untersuchen, weitergeben und verändern ist erlaubt. Kopien und veränderte Versionen dürfen nur unter der
+  GPL-3.0-or-later und zusammen mit ihrem Quellcode weitergegeben werden; Änderungen müssen kenntlich gemacht werden.
+* Nach § 7 b) der GPL müssen die Nennung des Ursprungsautors (Dustin Hebecker) und der Hinweis, dass Teile der
+  Software mit Unterstützung von KI-Werkzeugen erstellt wurden, erhalten bleiben – im Quellcode und im
+  „Info“-Abschnitt der App (Appropriate Legal Notices).
+* Eine kommerzielle Nutzung kann die GPL nicht verbieten. Die von der App genutzte kostenlose Open-Meteo-API ist jedoch
+  für nicht-kommerzielle Nutzung gedacht; siehe die [Nutzungsbedingungen von Open-Meteo](https://open-meteo.com/en/terms).
+
+Komponenten Dritter (AndroidX, Jetpack Compose, Kotlin, Gradle Wrapper; alle Apache-2.0, kompatibel mit GPLv3) und die
+Wetterdaten von Open-Meteo (CC BY 4.0) stehen unter eigenen Lizenzen: siehe [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Haftungsausschluss
 
-Die App wird unentgeltlich und ohne Gewähr bereitgestellt. Die Nutzung erfolgt auf eigenes Risiko.
+Die App wird unentgeltlich und ohne Gewähr bereitgestellt (GPL §§ 15, 16). Die Nutzung erfolgt auf eigenes Risiko.
 Für die Richtigkeit, Vollständigkeit und Aktualität der angezeigten Wetterdaten, Uhrzeiten, Wecker- und
 Systeminformationen wird keine Gewähr übernommen; sie sind nicht für sicherheitskritische Entscheidungen bestimmt.
 Die Haftung ist ausgeschlossen, soweit gesetzlich zulässig; unberührt bleibt die Haftung für Vorsatz und grobe
-Fahrlässigkeit sowie nach zwingenden gesetzlichen Vorschriften.
+Fahrlässigkeit (§ 521 BGB), für arglistig verschwiegene Mängel sowie nach zwingenden gesetzlichen Vorschriften,
+insbesondere dem Produkthaftungsgesetz.
 
 „3D Digital Weather Clock“ und Factory Widgets sind Namen bzw. Marken ihrer jeweiligen Inhaber; sie werden nur
 genannt, um die Inspiration zu beschreiben. Android und Pixel sind Marken von Google LLC.

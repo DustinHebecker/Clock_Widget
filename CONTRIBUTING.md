@@ -38,5 +38,12 @@ Please include:
 
 ## License of contributions
 
-The project license has not been decided yet (see [README](README.md#license)). By submitting a contribution you
-agree that it may be distributed under the license the project adopts.
+This project is licensed under the GNU GPL version 3 or later (see [LICENSE](LICENSE) and [NOTICE](NOTICE)).
+By submitting a contribution you agree that it is distributed under GPL-3.0-or-later. New source files start with:
+
+```kotlin
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dustin Hebecker
+```
+
+You may add your own copyright line for substantial contributions; do not remove existing notices.

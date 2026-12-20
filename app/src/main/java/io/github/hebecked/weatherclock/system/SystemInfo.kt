@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dustin Hebecker
+
 package io.github.hebecked.weatherclock.system
 
 import android.app.ActivityManager

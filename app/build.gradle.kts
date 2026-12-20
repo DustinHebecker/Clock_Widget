@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dustin Hebecker
+
 import java.util.Properties
 
 plugins {
@@ -24,8 +27,8 @@ android {
         applicationId = "io.github.hebecked.weatherclock"
         minSdk = 31
         targetSdk = 37
-        versionCode = 6
-        versionName = "1.3.0"
+        versionCode = 7
+        versionName = "1.3.1"
     }
 
     signingConfigs {

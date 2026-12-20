@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (C) 2026 Dustin Hebecker
 """Generates the moon-phase vector drawables (and SVG previews).
 
 Usage: python3 tools/generate_icons.py <res/drawable dir> [svg preview dir]

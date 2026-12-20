@@ -1,0 +1,57 @@
+Weather Clock (Wetteruhr) – 3D weather clock widget for Android
+Copyright (C) 2026 Dustin Hebecker
+
+Original author: Dustin Hebecker
+Source code: https://github.com/DustinHebecker/Clock_Widget
+
+Parts of this software were created with the assistance of AI tools.
+
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without
+even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU
+General Public License for more details (sections 15 and 16).
+
+You should have received a copy of the GNU General Public License along with this program
+(file LICENSE). If not, see <https://www.gnu.org/licenses/>.
+
+
+ADDITIONAL TERMS PURSUANT TO SECTION 7 OF THE GNU GPL VERSION 3
+---------------------------------------------------------------
+
+Under section 7, paragraph b) of the GNU GPL version 3, the following author attribution and legal
+notice must be preserved:
+
+  1. the author attribution "Copyright (C) 2026 Dustin Hebecker" (original author), and
+  2. the notice "Parts of this software were created with the assistance of AI tools."
+
+They must be preserved in the source code (this NOTICE file and the copyright lines in the source
+files) and, for works that are based on this program and display Appropriate Legal Notices (in this
+app: the "About" section of the settings screen), in those Appropriate Legal Notices as well.
+Authors of modified versions may add their own attributions and notices next to them.
+
+These additional terms do not restrict any use permitted by the GNU GPL.
+
+
+SUMMARY (informative; the license text in LICENSE is authoritative)
+--------------------------------------------------------------------
+
+* Copies and modified versions may only be conveyed under the GNU GPL version 3 or later, together
+  with the corresponding source code (sections 4 to 6).
+* Copyright notices, the attributions above and the license notices must be kept intact; modified
+  versions must carry prominent notices stating that they were changed (section 5 a).
+* There is no warranty and no liability to the extent permitted by applicable law (sections 15, 16).
+
+Hinweis für Deutschland: Die Software wird unentgeltlich überlassen. Gewährleistung und Haftung sind
+ausgeschlossen, soweit gesetzlich zulässig. Unberührt bleibt die Haftung für Vorsatz und grobe
+Fahrlässigkeit (vgl. §§ 521, 524 BGB), für arglistig verschwiegene Mängel sowie nach zwingenden
+gesetzlichen Vorschriften, insbesondere dem Produkthaftungsgesetz.
+
+
+THIRD-PARTY COMPONENTS
+----------------------
+
+This program uses third-party libraries under the Apache License 2.0 and weather data under
+CC BY 4.0; see THIRD_PARTY_NOTICES.md.

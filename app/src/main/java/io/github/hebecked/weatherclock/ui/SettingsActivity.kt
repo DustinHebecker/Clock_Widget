@@ -1,3 +1,6 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Copyright (C) 2026 Dustin Hebecker
+
 package io.github.hebecked.weatherclock.ui
 
 import android.Manifest
@@ -60,8 +63,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
@@ -647,10 +652,23 @@ fun actionLabel(ctx: android.content.Context, a: ClickAction): String {
 
 // ----------------------------------------------------------------------------- about
 
+private const val SOURCE_URL = "https://github.com/DustinHebecker/Clock_Widget"
+
 @Composable
 private fun AboutSection() {
+    val uriHandler = LocalUriHandler.current
+    val small = MaterialTheme.typography.bodySmall
     Section(stringResource(R.string.section_about)) {
-        Text(stringResource(R.string.about_text, BuildConfig.VERSION_NAME), style = MaterialTheme.typography.bodySmall)
-        Text(stringResource(R.string.attribution), style = MaterialTheme.typography.bodySmall)
+        Text(stringResource(R.string.about_text, BuildConfig.VERSION_NAME), style = small)
+        Text(stringResource(R.string.about_copyright), style = small)
+        Text(stringResource(R.string.about_license), style = small)
+        Text(stringResource(R.string.about_ai), style = small)
+        Text(
+            stringResource(R.string.about_source, SOURCE_URL),
+            style = small.copy(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline),
+            // No browser installed: openUri throws; the URL stays readable in the text.
+            modifier = Modifier.clickable { runCatching { uriHandler.openUri(SOURCE_URL) } },
+        )
+        Text(stringResource(R.string.attribution), style = small)
     }
 }

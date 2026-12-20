@@ -24,7 +24,7 @@ The app UI is available in English and German (follows the system language).
 ## Installation
 
 1. Download the APK of the latest version from [Releases](../../releases/latest)
-   (e.g. `WeatherClock-1.3.0.apk`) and open it on your phone.
+   (e.g. `WeatherClock-1.3.1.apk`) and open it on your phone.
    The first time, Android asks whether your browser/file manager may install apps; you have to allow this.
 2. Long-press the home screen → **Widgets** → **Weather Clock** → place "3D Weather Clock" (default 4×2).
 3. Tap "Tap to set location" or open the "Weather Clock" app. Allow location access there or search for a place manually.
@@ -42,6 +42,7 @@ Checksum: the SHA-256 of each APK is listed in the release notes. Verify with `s
 
 | Version | SHA-256 |
 |---|---|
+| 1.3.1 | `e36eb7933618972ad3e4dcb711b00f1137b33f2e4e5f37810a99417a9c3adaec` |
 | 1.3.0 | `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449` |
 
 ## Features
@@ -182,21 +183,30 @@ Bug reports, suggestions and pull requests are welcome – see [CONTRIBUTING.md]
 
 ## License
 
-*The license has not been decided yet.* Until then: all rights reserved, © 2026 Dustin Hebecker.
-The source code may be viewed (and forked on GitHub as permitted by the GitHub Terms of Service); using, modifying or redistributing it beyond what the law permits requires the
-author's consent.
+Copyright (C) 2026 Dustin Hebecker
 
-Third-party components (AndroidX, Jetpack Compose, Kotlin, Gradle Wrapper) and the Open-Meteo weather data are under
-their own licenses: see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Weather Clock is free software under the **GNU General Public License, version 3 or later** (GPL-3.0-or-later):
+see [LICENSE](LICENSE) and [NOTICE](NOTICE). In short:
 
-Parts of the source code and documentation were created with the help of AI tools.
+* You may use, study, share and modify it. Copies and modified versions may only be distributed under the
+  GPL-3.0-or-later, together with their source code, and modified versions must be marked as changed.
+* Under section 7 b) of the GPL, the attribution to the original author (Dustin Hebecker) and the notice that parts
+  of the software were created with the assistance of AI tools must be preserved – in the source code and in the
+  app's "About" section (Appropriate Legal Notices).
+* The GPL does not allow forbidding commercial use. Note, however, that the free Open-Meteo API used by the app is
+  intended for non-commercial use; see the [Open-Meteo terms](https://open-meteo.com/en/terms).
+
+Third-party components (AndroidX, Jetpack Compose, Kotlin, Gradle Wrapper; all Apache-2.0, which is compatible with
+GPLv3) and the Open-Meteo weather data (CC BY 4.0) are under their own licenses:
+see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Disclaimer
 
-The app is provided free of charge and without warranty. Use it at your own risk. No guarantee is given for the
+The app is provided free of charge and without warranty (GPL sections 15 and 16). Use it at your own risk. No guarantee is given for the
 correctness, completeness or timeliness of the displayed weather data, times, alarm or system information; they are not
 intended for safety-critical decisions. Liability is excluded to the extent permitted by law; liability for intent and
-gross negligence and under mandatory statutory provisions remains unaffected.
+gross negligence (section 521 of the German Civil Code), for fraudulently concealed defects and under mandatory
+statutory provisions, in particular product liability law, remains unaffected.
 
 "3D Digital Weather Clock" and Factory Widgets are names or trademarks of their respective owners and are mentioned only
 to describe the inspiration. Android and Pixel are trademarks of Google LLC.
