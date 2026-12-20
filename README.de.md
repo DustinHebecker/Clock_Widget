@@ -137,6 +137,22 @@ verwenden (in `app/build.gradle.kts`), damit sie nicht mit den offiziellen Relea
 * Die Wetterbilder (quadratisch `wx_*`, breite Widget-Szenen `wxw_*`) sind eigene Grafiken: als SVG beschrieben in `tools/weather_art/art.js` und mit `tools/weather_art/render.js` als WebP gerendert (zusammen ~0,9 MB). Die Mondphasen sind Vektorgrafiken aus `tools/generate_icons.py`.
 * Die Texte (DE/EN) stehen in `tools/strings_src.py`; neu erzeugen mit `python3 tools/generate_strings.py app/src/main/res`.
 
+### Releases (Maintainer)
+
+Releases baut, signiert und veröffentlicht GitHub Actions (`.github/workflows/release.yml`):
+
+1. `versionCode` und `versionName` in `app/build.gradle.kts` erhöhen (bei Bedarf die README ergänzen).
+2. Nach `main` mergen. Gibt es noch keinen Tag `v<versionName>`, führt der Workflow Tests und Lint aus, baut die APK,
+   signiert sie mit dem Release-Schlüssel aus den Repository-Secrets, prüft das Signaturzertifikat
+   (SHA-256 `c9cf8c8aed4d2ea9fd4b35880e59c5e7e4bcb730b94a7ae8177af4faea7c03b5`) und legt Tag und Release mit
+   `WeatherClock-<versionName>.apk` samt SHA-256 an.
+3. Pushes ohne Versionsänderung bewirken nichts. Ein fehlgeschlagener Lauf lässt sich über
+   *Actions → Release → Run workflow* wiederholen.
+
+Benötigte Repository-Secrets (*Settings → Secrets and variables → Actions*): `SIGNING_KEYSTORE_BASE64` (Keystore
+base64-kodiert), `SIGNING_STORE_PASSWORD`, `SIGNING_KEY_ALIAS`, `SIGNING_KEY_PASSWORD`. Für Pull Requests aus Forks
+stehen Secrets nicht zur Verfügung; der CI-Workflow (`ci.yml`, Tests und Lint) braucht keine.
+
 ## Architektur
 
 | | |
