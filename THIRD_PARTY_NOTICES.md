@@ -33,7 +33,8 @@ The app shows this attribution in the settings and weather details (string `attr
 Open-Meteo's free API is intended for non-commercial use; see the [Open-Meteo terms](https://open-meteo.com/en/terms).
 
 The test fixtures in `app/src/test/resources/` (`forecast_berlin.json`, `geocoding_muenchen.json`) are responses
-from the Open-Meteo API and are likewise covered by CC BY 4.0 (source: Open-Meteo.com).
+from the Open-Meteo API and are likewise covered by CC BY 4.0 (source: Open-Meteo.com; geocoding data:
+[GeoNames](https://www.geonames.org/), CC BY 4.0).
 
 ## Own artwork
 

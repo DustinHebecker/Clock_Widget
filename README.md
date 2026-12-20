@@ -34,6 +34,10 @@ This only works if both APKs are signed with the same key. All official releases
 A self-built APK (own or debug key) can **not** be installed over an official one or vice versa –
 uninstall first (this loses the settings).
 
+Upgrading from versions before 1.3.0: saved colours are kept; a changed assignment of "date" or "place" (if both:
+"date") moves to the new header, that of the forecast row to every single day. If you want the light grey platform,
+select the "Classic" theme once in the settings.
+
 Checksum: the SHA-256 of each APK is listed in the release notes. Verify with `sha256sum WeatherClock-<version>.apk`.
 
 | Version | SHA-256 |
@@ -48,7 +52,7 @@ Checksum: the SHA-256 of each APK is listed in the release notes. Verify with `s
 | Tap areas (up to 12) | Hours, minutes, **header** (place, condition and date), weather image/temperature, **each forecast day separately** (default: weather details with that day expanded), **bottom-left corner** (default: system info), **bottom-right corner** (default: settings). The corners are invisible tap areas at the ends of the platform. One picker offers the widget functions (weather details, system info, settings, alarm, calendar, refresh weather, nothing) **and** all installed apps (searchable); every assignment can be reset to a widget function at any time. |
 | Weather | Place, condition, temperature, daily max/min, a realistic weather image as a wide 3:2 scene over the **right half** (soft clouds, sun/moon light, rain, snow, thunderstorm, fog; moon instead of sun after sunset), temperature with max/min below. Forecast for 2–6 days (default 5) across the full width, each day on its own semi-transparent tile (dark for light text, light for dark text), so it stays readable on any wallpaper; can be switched off. On flat sizes (height < 140 dp or height < 45 % of width) the forecast row is dropped automatically. |
 | Extras | Next alarm at the bottom right of the minute card (only the time on narrow cards). The digits take priority: on very small widgets the moon and alarm disappear before the digits shrink by more than 15 % (in 12 h mode AM/PM takes priority over both and may shrink the digits by up to 25 %). By default only alarms from the clock app are shown, because reminder, routine or sleep apps also report their events to Android as "alarms"; the settings show which app set the next one. Moon phase on the hour card, calendar week, battery level (optional). |
-| Weather details | Tap a day for details (precipitation, wind, UV, sun times); coordinates/elevation/time zone of the location; current values (feels like, humidity, wind + direction, gusts, pressure, precipitation, UV); 24 h trend; 7-day forecast with temperature bars; sunrise/sunset, day length, remaining daylight; moon phase, next full/new moon. |
+| Weather details | Tap a day for details (precipitation, wind, UV, sun times); coordinates/elevation/time zone of the location; access to system info; current values (feels like, humidity, wind + direction, gusts, pressure, precipitation, UV); 24 h trend; 7-day forecast with temperature bars; sunrise/sunset, day length, remaining daylight; moon phase, next full/new moon. |
 | System info | Battery (level, status, temperature, voltage, health, charge cycles), RAM, storage, device, Android version, security patch, CPU, thermal status, network, uptime. |
 | Configuration | Themes (Classic = light grey platform, Graphite = dark platform, Dark, Light, Glass, Material You, Custom), colours for cards/digits/text/platform (HSV picker + hex), background style (3D platform/flat/none), opacity for platform and cards, font size 60–160 %, content on/off, °C/°F, wind unit, refresh interval. A live preview shows the real widget. |
 | Location | Automatic (approximate location) or manual via place search (Open-Meteo geocoding). |
@@ -69,7 +73,7 @@ Checksum: the SHA-256 of each APK is listed in the release notes. Verify with `s
   * `ACCESS_COARSE_LOCATION`: only for "automatic" location, requested at runtime. City-level accuracy is enough.
   * `ACCESS_BACKGROUND_LOCATION`: **optional** (switch "Update location in background").
     Without it the location is updated whenever the app or the weather details are opened; in between the last known position is used.
-  * No `QUERY_ALL_PACKAGES`. The app picker uses a `<queries>` block for launcher apps.
+  * No `QUERY_ALL_PACKAGES`. The app picker uses a `<queries>` block for launcher apps and the default alarm and calendar apps.
 
 ## Privacy
 
@@ -179,7 +183,7 @@ Bug reports, suggestions and pull requests are welcome – see [CONTRIBUTING.md]
 ## License
 
 *The license has not been decided yet.* Until then: all rights reserved, © 2026 Dustin Hebecker.
-The source code may be viewed; using, modifying or redistributing it beyond what the law permits requires the
+The source code may be viewed (and forked on GitHub as permitted by the GitHub Terms of Service); using, modifying or redistributing it beyond what the law permits requires the
 author's consent.
 
 Third-party components (AndroidX, Jetpack Compose, Kotlin, Gradle Wrapper) and the Open-Meteo weather data are under

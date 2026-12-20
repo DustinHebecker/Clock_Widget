@@ -33,7 +33,7 @@ Please include:
 
 ## Never commit
 
-* `keystore.properties`, the `signing/` folder, `*.keystore` / `*.jks` files, passwords or API keys;
+* `keystore.properties`, the `signing/` folder, `*.keystore` / `*.jks` / `*.p12` files, passwords or API keys;
 * built APKs (official APKs are attached to [GitHub Releases](../../releases)).
 
 ## License of contributions
