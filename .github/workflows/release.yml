@@ -25,7 +25,8 @@ env:
 
 jobs:
   release:
-    if: github.repository == 'DustinHebecker/Clock_Widget'
+    # Only main is ever released, also for manual starts.
+    if: github.repository == 'DustinHebecker/Clock_Widget' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 60
     permissions:
@@ -53,11 +54,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: v${{ steps.version.outputs.name }}
         run: |
-          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" > /dev/null 2>&1; then
+          # Only an explicit 404 means "no tag"; any other error stops the run.
+          if out=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" 2>&1); then
             echo "Tag $TAG exists - nothing to do."
             echo "skip=true" >> "$GITHUB_OUTPUT"
-          else
+          elif grep -q "HTTP 404" <<< "$out"; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "::error::Could not check tag $TAG: $out"; exit 1
           fi
 
       - name: Check signing secrets
@@ -87,7 +91,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         if: steps.check.outputs.skip == 'false'
         with:
-          # A release build never reuses a cache written by other branches.
+          # The release job reads the Gradle cache but never writes it.
           cache-read-only: true
 
       - name: Tests and lint
@@ -107,9 +111,10 @@ jobs:
           printf '%s' "$KS" | base64 -d > signing/release.jks
           {
             echo "storeFile=signing/release.jks"
-            printf 'storePassword=%s\n' "$SP"
-            printf 'keyAlias=%s\n' "$KA"
-            printf 'keyPassword=%s\n' "$KP"
+            # java.util.Properties treats a backslash as an escape character.
+            printf 'storePassword=%s\n' "${SP//\\/\\\\}"
+            printf 'keyAlias=%s\n' "${KA//\\/\\\\}"
+            printf 'keyPassword=%s\n' "${KP//\\/\\\\}"
           } > keystore.properties
 
       - name: Build release APK
@@ -127,6 +132,7 @@ jobs:
           VERSION: ${{ steps.version.outputs.name }}
         run: |
           apksigner=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)apksigner
+          if [ ! -x "$apksigner" ]; then echo "::error::apksigner not found in $ANDROID_HOME/build-tools"; exit 1; fi
           apk=app/build/outputs/apk/release/app-release.apk
           certs=$("$apksigner" verify --print-certs "$apk")
           echo "$certs"
