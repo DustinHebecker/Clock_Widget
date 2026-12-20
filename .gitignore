@@ -12,7 +12,6 @@ captures/
 # Release signing material (keep a backup, never commit)
 keystore.properties
 signing/
-dist/*.idsig
 __pycache__/
 *.jks
 *.p12

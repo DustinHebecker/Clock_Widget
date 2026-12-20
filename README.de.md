@@ -39,13 +39,14 @@ Update von Versionen vor 1.3.0: Gespeicherte Farben bleiben erhalten; eine geän
 (bei beiden: „Datum“) geht auf die neue Kopfzeile über, die der Vorhersagezeile auf jeden einzelnen Tag. Wer die
 hellgraue Plattform möchte, wählt in den Einstellungen einmal das Design „Klassisch“.
 
-Prüfsumme: Zu jedem Release steht die SHA-256 der APK in den Release-Notizen. Prüfen mit
-`sha256sum WeatherClock-<version>.apk`.
+Prüfsumme: Die SHA-256 jeder APK steht in den Release-Notizen und in der angehängten `.sha256`-Datei.
+Prüfen mit `sha256sum WeatherClock-<version>.apk`. Alle offiziellen Releases sind mit dem Zertifikat
+SHA-256 `c9cf8c8aed4d2ea9fd4b35880e59c5e7e4bcb730b94a7ae8177af4faea7c03b5` signiert
+(prüfen mit `apksigner verify --print-certs WeatherClock-<version>.apk`).
 
-| Version | SHA-256 |
-|---|---|
-| 1.3.1 | `8a4c8a35466cb9f75502909bc4855302911805e6f47a4e5af332a7cd42f24698` |
-| 1.3.0 | `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449` |
+Ältere Versionen (vor den automatischen Releases) bleiben in der Git-Historie, z. B.
+[1.3.0](https://github.com/DustinHebecker/Clock_Widget/raw/3a66a99d8d63bda090bca198ce1f55e77c17c4b3/dist/WeatherClock-1.3.0.apk)
+(SHA-256 `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449`).
 
 ## Funktionen
 

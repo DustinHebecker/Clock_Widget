@@ -38,12 +38,14 @@ Upgrading from versions before 1.3.0: saved colours are kept; a changed assignme
 "date") moves to the new header, that of the forecast row to every single day. If you want the light grey platform,
 select the "Classic" theme once in the settings.
 
-Checksum: the SHA-256 of each APK is listed in the release notes. Verify with `sha256sum WeatherClock-<version>.apk`.
+Checksum: the SHA-256 of each APK is in its release notes and in the attached `.sha256` file.
+Verify with `sha256sum WeatherClock-<version>.apk`. All official releases are signed with the certificate
+SHA-256 `c9cf8c8aed4d2ea9fd4b35880e59c5e7e4bcb730b94a7ae8177af4faea7c03b5`
+(check with `apksigner verify --print-certs WeatherClock-<version>.apk`).
 
-| Version | SHA-256 |
-|---|---|
-| 1.3.1 | `8a4c8a35466cb9f75502909bc4855302911805e6f47a4e5af332a7cd42f24698` |
-| 1.3.0 | `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449` |
+Older versions (before automatic releases) remain in the Git history, e.g.
+[1.3.0](https://github.com/DustinHebecker/Clock_Widget/raw/3a66a99d8d63bda090bca198ce1f55e77c17c4b3/dist/WeatherClock-1.3.0.apk)
+(SHA-256 `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449`).
 
 ## Features
 
