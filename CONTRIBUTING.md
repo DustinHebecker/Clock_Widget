@@ -44,6 +44,7 @@ By submitting a contribution you agree that it is distributed under GPL-3.0-or-l
 ```kotlin
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dustin Hebecker
+// Additional terms under GPLv3 section 7 apply; see NOTICE.
 ```
 
 You may add your own copyright line for substantial contributions; do not remove existing notices.

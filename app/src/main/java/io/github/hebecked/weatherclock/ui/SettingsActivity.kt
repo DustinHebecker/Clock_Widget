@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dustin Hebecker
+// Additional terms under GPLv3 section 7 apply; see NOTICE.
 
 package io.github.hebecked.weatherclock.ui
 
@@ -65,6 +66,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
@@ -667,7 +669,7 @@ private fun AboutSection() {
             stringResource(R.string.about_source, SOURCE_URL),
             style = small.copy(color = MaterialTheme.colorScheme.primary, textDecoration = TextDecoration.Underline),
             // No browser installed: openUri throws; the URL stays readable in the text.
-            modifier = Modifier.clickable { runCatching { uriHandler.openUri(SOURCE_URL) } },
+            modifier = Modifier.clickable(role = Role.Button) { runCatching { uriHandler.openUri(SOURCE_URL) } },
         )
         Text(stringResource(R.string.attribution), style = small)
     }

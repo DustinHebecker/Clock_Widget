@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Dustin Hebecker
+# Additional terms under GPLv3 section 7 apply; see NOTICE.
 
 # key: (English, German). Generates res/values/strings.xml and res/values-de/strings.xml
 S = {
@@ -116,9 +117,9 @@ S = {
  "filter": ("Filter", "Filter"),
  "section_about": ("About", "Info"),
  "about_text": ("Version %1$s · No ads, no tracking. Weather data is requested directly from Open-Meteo; your position is sent there rounded to about 1 km. The place name comes from the Android system geocoder.", "Version %1$s · Keine Werbung, kein Tracking. Wetterdaten werden direkt bei Open-Meteo abgefragt; deine Position wird dorthin auf ca. 1 km gerundet übermittelt. Den Ortsnamen liefert der Geocoder des Android-Systems."),
- "about_copyright": ("Copyright © 2026 Dustin Hebecker", "Copyright © 2026 Dustin Hebecker"),
+ "about_copyright": ("Copyright © 2026 Dustin Hebecker (original author)", "Copyright © 2026 Dustin Hebecker (Ursprungsautor)"),
  "about_license": ("Free software under the GNU General Public License, version 3 or later. This program comes with ABSOLUTELY NO WARRANTY, to the extent permitted by law.", "Freie Software unter der GNU General Public License, Version 3 oder später. Dieses Programm wird OHNE JEDE GEWÄHRLEISTUNG bereitgestellt, soweit gesetzlich zulässig."),
- "about_ai": ("Parts of the code were created with the help of AI tools.", "Teile des Codes wurden mit Unterstützung von KI-Werkzeugen erstellt."),
+ "about_ai": ("Parts of this software were created with the assistance of AI tools.", "Teile dieser Software wurden mit Unterstützung von KI-Werkzeugen erstellt."),
  "about_source": ("Source code and license: %1$s", "Quellcode und Lizenz: %1$s"),
  "attribution": ("Weather data by Open-Meteo.com (CC BY 4.0)", "Wetterdaten von Open-Meteo.com (CC BY 4.0)"),
  "no_weather_yet": ("No weather data yet.", "Noch keine Wetterdaten."),

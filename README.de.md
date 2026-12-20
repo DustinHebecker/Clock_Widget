@@ -44,7 +44,7 @@ Prüfsumme: Zu jedem Release steht die SHA-256 der APK in den Release-Notizen. P
 
 | Version | SHA-256 |
 |---|---|
-| 1.3.1 | `e36eb7933618972ad3e4dcb711b00f1137b33f2e4e5f37810a99417a9c3adaec` |
+| 1.3.1 | `8a4c8a35466cb9f75502909bc4855302911805e6f47a4e5af332a7cd42f24698` |
 | 1.3.0 | `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449` |
 
 ## Funktionen

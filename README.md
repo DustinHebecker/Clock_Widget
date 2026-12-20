@@ -42,7 +42,7 @@ Checksum: the SHA-256 of each APK is listed in the release notes. Verify with `s
 
 | Version | SHA-256 |
 |---|---|
-| 1.3.1 | `e36eb7933618972ad3e4dcb711b00f1137b33f2e4e5f37810a99417a9c3adaec` |
+| 1.3.1 | `8a4c8a35466cb9f75502909bc4855302911805e6f47a4e5af332a7cd42f24698` |
 | 1.3.0 | `f08c977b0bf3398ed6ee3974b5a07f22d11509ad5ff84287cfa93dac87925449` |
 
 ## Features
@@ -190,8 +190,8 @@ see [LICENSE](LICENSE) and [NOTICE](NOTICE). In short:
 
 * You may use, study, share and modify it. Copies and modified versions may only be distributed under the
   GPL-3.0-or-later, together with their source code, and modified versions must be marked as changed.
-* Under section 7 b) of the GPL, the attribution to the original author (Dustin Hebecker) and the notice that parts
-  of the software were created with the assistance of AI tools must be preserved – in the source code and in the
+* Under section 7 b) of the GPL, the attribution to the original author (Dustin Hebecker) and the notice
+  "Parts of this software were created with the assistance of AI tools." must be preserved – in the source code and in the
   app's "About" section (Appropriate Legal Notices).
 * The GPL does not allow forbidding commercial use. Note, however, that the free Open-Meteo API used by the app is
   intended for non-commercial use; see the [Open-Meteo terms](https://open-meteo.com/en/terms).

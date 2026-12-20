@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dustin Hebecker
+// Additional terms under GPLv3 section 7 apply; see NOTICE.
 
 // Realistic weather artwork as SVG (soft gradients, turbulence-displaced cloud edges, glows).
 // render.js rasterises these into the app's wxw_* (wide 3:2 scene) and wx_* (square icon) WebP drawables.

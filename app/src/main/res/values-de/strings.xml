@@ -109,9 +109,9 @@
     <string name="filter">Filter</string>
     <string name="section_about">Info</string>
     <string name="about_text">Version %1$s · Keine Werbung, kein Tracking. Wetterdaten werden direkt bei Open-Meteo abgefragt; deine Position wird dorthin auf ca. 1 km gerundet übermittelt. Den Ortsnamen liefert der Geocoder des Android-Systems.</string>
-    <string name="about_copyright">Copyright © 2026 Dustin Hebecker</string>
+    <string name="about_copyright">Copyright © 2026 Dustin Hebecker (Ursprungsautor)</string>
     <string name="about_license">Freie Software unter der GNU General Public License, Version 3 oder später. Dieses Programm wird OHNE JEDE GEWÄHRLEISTUNG bereitgestellt, soweit gesetzlich zulässig.</string>
-    <string name="about_ai">Teile des Codes wurden mit Unterstützung von KI-Werkzeugen erstellt.</string>
+    <string name="about_ai">Teile dieser Software wurden mit Unterstützung von KI-Werkzeugen erstellt.</string>
     <string name="about_source">Quellcode und Lizenz: %1$s</string>
     <string name="attribution">Wetterdaten von Open-Meteo.com (CC BY 4.0)</string>
     <string name="no_weather_yet">Noch keine Wetterdaten.</string>

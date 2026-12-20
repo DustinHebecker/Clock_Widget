@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Copyright (C) 2026 Dustin Hebecker
+# Additional terms under GPLv3 section 7 apply; see NOTICE.
 """Writes values/strings.xml (English) and values-de/strings.xml from tools/strings_src.py."""
 import os
 import sys

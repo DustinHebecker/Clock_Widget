@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Copyright (C) 2026 Dustin Hebecker
+// Additional terms under GPLv3 section 7 apply; see NOTICE.
 
 // Renders art.js into the app's weather drawables:
 //   wxw_<kind>.webp  wide 3:2 scene (900 x 600) for the widget's main picture
